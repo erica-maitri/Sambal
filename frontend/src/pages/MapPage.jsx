@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { CheckCircle2, MapPin, PlusCircle, ShieldAlert } from 'lucide-react';
-import { submitReport, toggleVerifyReport } from '../api';
+import {
+  CheckCircle2,
+  Crosshair,
+  HandHeart,
+  MapPin,
+  PlusCircle,
+  ShieldAlert,
+} from 'lucide-react';
+import { fetchNearestNeighbourhood, submitReport, toggleVerifyReport } from '../api';
 
 const RISK_HEX = {
   low: '#12B8A6',
@@ -11,23 +18,57 @@ const RISK_HEX = {
   severe: '#E64B4B',
 };
 
-const CATEGORY_LABELS = {
-  waterlogging: { en: 'Waterlogging', hi: 'जलभराव' },
-  blocked_road: { en: 'Blocked Road', hi: 'रास्ता बंद' },
-  heat_relief_need: { en: 'Need Water / Shade', hi: 'पानी / छाया की जरूरत' },
-  fallen_tree: { en: 'Fallen Tree / Wire', hi: 'गिरा पेड़ / तार' },
-  air_smoke: { en: 'Heavy Smoke / Dust', hi: 'तेज़ धुआँ / धूल' },
+const REPORT_TYPES = [
+  { id: 'incident', en: 'Hazard Incident', hi: 'खतरा रिपोर्ट' },
+  { id: 'request_help', en: 'Request Help', hi: 'मदद चाहिए' },
+  { id: 'offer_help', en: 'Offer Help', hi: 'मदद उपलब्ध' },
+];
+
+const CATEGORIES_BY_TYPE = {
+  incident: [
+    { id: 'waterlogging', en: 'Waterlogging', hi: 'जलभराव' },
+    { id: 'blocked_road', en: 'Blocked Road', hi: 'रास्ता बंद' },
+    { id: 'fallen_tree', en: 'Fallen Tree / Wire', hi: 'गिरा पेड़ / तार' },
+    { id: 'air_smoke', en: 'Heavy Smoke / Dust', hi: 'तेज़ धुआँ / धूल' },
+  ],
+  request_help: [
+    { id: 'heat_relief_need', en: 'Need Water / Shade', hi: 'पानी / छाया की जरूरत' },
+    { id: 'medical_aid_need', en: 'Need Medical / ORS Aid', hi: 'चिकित्सा / ओआरएस मदद' },
+    { id: 'waterlogging', en: 'Stranded by Waterlogging', hi: 'जलभराव में फंसे हैं' },
+  ],
+  offer_help: [
+    { id: 'drinking_water_available', en: 'Free Drinking Water / ORS', hi: 'मुफ्त पानी / ओआरएस उपलब्ध' },
+    { id: 'shade_shelter_offer', en: 'Shaded Rest / Cooling Spot', hi: 'छाया व आराम स्थान उपलब्ध' },
+  ],
 };
 
-export default function MapPage({ status, reports, lang, onReportsChanged }) {
+const ALL_CATEGORY_LABELS = Object.values(CATEGORIES_BY_TYPE)
+  .flat()
+  .reduce((acc, item) => {
+    acc[item.id] = { en: item.en, hi: item.hi };
+    return acc;
+  }, {});
+
+export default function MapPage({
+  status,
+  reports,
+  lang,
+  onReportsChanged,
+  onSelectNeighbourhood,
+}) {
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const layerGroupRef = useRef(null);
 
   const [showForm, setShowForm] = useState(false);
+  const [reportType, setReportType] = useState('incident');
   const [category, setCategory] = useState('waterlogging');
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const [gpsLoading, setGpsLoading] = useState(false);
+  const [gpsStatus, setGpsStatus] = useState('');
+  const [userCoords, setUserCoords] = useState(null);
 
   const isHi = lang === 'hi';
   const nb = status?.neighbourhood;
@@ -83,9 +124,29 @@ export default function MapPage({ status, reports, lang, onReportsChanged }) {
       fillOpacity: 1,
     }).addTo(group);
 
+    if (userCoords) {
+      L.circleMarker([userCoords.lat, userCoords.lon], {
+        radius: 8,
+        color: '#FFFFFF',
+        weight: 2,
+        fillColor: '#38BDF8',
+        fillOpacity: 1,
+      })
+        .bindPopup(isHi ? 'आपका वर्तमान GPS स्थान' : 'Your current GPS location')
+        .addTo(group);
+    }
+
     reports.forEach((rep) => {
-      const pinColor = rep.verified ? '#12B8A6' : '#F4B942';
-      const catLabel = CATEGORY_LABELS[rep.category]?.[lang] || rep.category;
+      const rType = rep.report_type || 'incident';
+      const pinColor =
+        rType === 'offer_help'
+          ? '#12B8A6'
+          : rType === 'request_help'
+          ? '#E64B4B'
+          : rep.verified
+          ? '#12B8A6'
+          : '#F4B942';
+      const catLabel = ALL_CATEGORY_LABELS[rep.category]?.[lang] || rep.category;
       const badgeText = rep.verified
         ? isHi
           ? 'सत्यापित'
@@ -106,21 +167,70 @@ export default function MapPage({ status, reports, lang, onReportsChanged }) {
         )
         .addTo(group);
     });
-  }, [nb, status, reports, lang, isHi]);
+  }, [nb, status, reports, lang, isHi, userCoords]);
+
+  const handleReportTypeChange = (nextType) => {
+    setReportType(nextType);
+    const firstCat = CATEGORIES_BY_TYPE[nextType]?.[0]?.id || 'waterlogging';
+    setCategory(firstCat);
+  };
+
+  const handleUseGps = () => {
+    if (!('geolocation' in navigator)) {
+      setGpsStatus(isHi ? 'इस ब्राउज़र में GPS उपलब्ध नहीं है।' : 'GPS is not supported in this browser.');
+      return;
+    }
+    setGpsLoading(true);
+    setGpsStatus('');
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          setUserCoords({ lat, lon });
+          const match = await fetchNearestNeighbourhood(lat, lon);
+          onSelectNeighbourhood(match.neighbourhood_id);
+          setGpsStatus(
+            match.within_pilot_ncr
+              ? isHi
+                ? `निकटतम क्षेत्र मिला: ${match.name_hi} (${match.distance_km} किमी)`
+                : `Matched nearest Delhi zone: ${match.name_en} (${match.distance_km} km away)`
+              : isHi
+              ? `आप दिल्ली पायलट क्षेत्र से बाहर हैं (${match.distance_km} किमी) — निकटतम क्षेत्र दिखाया जा रहा है।`
+              : `Outside Delhi pilot zone (${match.distance_km} km away) — showing nearest zone.`
+          );
+        } catch {
+          setGpsStatus(isHi ? 'GPS क्षेत्र मिलान विफल रहा।' : 'Could not match GPS location.');
+        } finally {
+          setGpsLoading(false);
+        }
+      },
+      () => {
+        setGpsLoading(false);
+        setGpsStatus(
+          isHi
+            ? 'GPS अनुमति अस्वीकार की गई। कृपया ऊपर से क्षेत्र चुनें।'
+            : 'Location permission denied. Select a neighbourhood from the top bar.'
+        );
+      },
+      { enableHighAccuracy: false, timeout: 6000 }
+    );
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!nb || !note.trim()) return;
     setSubmitting(true);
     try {
-      const jitterLat = nb.lat + (Math.random() - 0.5) * 0.008;
-      const jitterLon = nb.lon + (Math.random() - 0.5) * 0.008;
+      const pinLat = userCoords ? userCoords.lat : nb.lat + (Math.random() - 0.5) * 0.008;
+      const pinLon = userCoords ? userCoords.lon : nb.lon + (Math.random() - 0.5) * 0.008;
       await submitReport({
         neighbourhood_id: nb.id,
+        report_type: reportType,
         category,
         note: note.trim(),
-        lat: jitterLat,
-        lon: jitterLon,
+        lat: pinLat,
+        lon: pinLon,
       });
       setNote('');
       setShowForm(false);
@@ -147,10 +257,26 @@ export default function MapPage({ status, reports, lang, onReportsChanged }) {
             <MapPin size={18} color="#12B8A6" />
             <strong>{isHi ? nb.name_hi : nb.name_en}</strong>
           </div>
-          <span className={`risk-badge badge-${status.overall_risk}`}>
-            {status.overall_risk}
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button
+              type="button"
+              className="quick-chip"
+              onClick={handleUseGps}
+              disabled={gpsLoading}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+            >
+              <Crosshair size={14} color="#38BDF8" />
+              {gpsLoading ? '...' : isHi ? 'मेरा GPS' : 'Use My GPS'}
+            </button>
+            <span className={`risk-badge badge-${status.overall_risk}`}>
+              {status.overall_risk}
+            </span>
+          </div>
         </div>
+
+        {gpsStatus && (
+          <p style={{ fontSize: '0.78rem', color: '#6EF3E4', marginBottom: 8 }}>{gpsStatus}</p>
+        )}
 
         <div ref={mapContainerRef} className="map-box" />
 
@@ -161,12 +287,13 @@ export default function MapPage({ status, reports, lang, onReportsChanged }) {
             flexWrap: 'wrap',
             gap: 8,
             marginTop: 10,
-            fontSize: '0.78rem',
+            fontSize: '0.75rem',
             color: 'var(--text-muted)',
           }}
         >
-          <span>● {isHi ? 'ज़ोन रंग: वर्तमान जोखिम' : 'Zone Ring: Combined Risk'}</span>
-          <span>🟡 {isHi ? 'समुदाय रिपोर्ट (असत्यापित)' : 'Community Pin (Unverified)'}</span>
+          <span>🟡 {isHi ? 'खतरा (असत्यापित)' : 'Hazard (Unverified)'}</span>
+          <span>🔴 {isHi ? 'मदद चाहिए' : 'Help Needed'}</span>
+          <span>🟢 {isHi ? 'मदद उपलब्ध' : 'Help Offered'}</span>
         </div>
       </section>
 
@@ -176,39 +303,59 @@ export default function MapPage({ status, reports, lang, onReportsChanged }) {
         onClick={() => setShowForm((prev) => !prev)}
       >
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-          <PlusCircle size={20} />
-          {isHi ? 'स्थानीय समस्या रिपोर्ट करें' : 'Report Ground Issue in This Area'}
+          {reportType === 'offer_help' ? <HandHeart size={20} /> : <PlusCircle size={20} />}
+          {isHi ? 'समस्या रिपोर्ट करें या मदद साझा करें' : 'Report Issue / Request or Offer Help'}
         </span>
       </button>
 
       {showForm && (
         <form className="card" onSubmit={handleSubmit} style={{ display: 'grid', gap: 10 }}>
           <div className="section-title" style={{ marginBottom: 0 }}>
-            {isHi ? 'नया सामुदायिक अलर्ट पिन' : 'New Community Ground Report'}
+            {isHi ? 'सामुदायिक प्रतिक्रिया चुनें' : 'Community Response Pin'}
           </div>
+
+          <div className="tab-row">
+            {REPORT_TYPES.map((rt) => (
+              <button
+                key={rt.id}
+                type="button"
+                className={`tab-btn ${reportType === rt.id ? 'active' : ''}`}
+                onClick={() => handleReportTypeChange(rt.id)}
+              >
+                {isHi ? rt.hi : rt.en}
+              </button>
+            ))}
+          </div>
+
           <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
             {isHi
-              ? 'सभी सामुदायिक रिपोर्ट तब तक "असत्यापित" दिखेंगी जब तक उनकी पुष्टि न हो।'
-              : 'All citizen reports appear tagged UNVERIFIED until checked—never treated as official disaster confirmation.'}
+              ? 'सभी सामुदायिक पिन तब तक "असत्यापित" दिखेंगे जब तक उनकी पुष्टि न हो।'
+              : 'All community pins stay tagged UNVERIFIED until checked—never treated as official disaster confirmation.'}
           </p>
+
           <select
             className="select-pill"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
           >
-            {Object.entries(CATEGORY_LABELS).map(([key, val]) => (
-              <option key={key} value={key}>
-                {isHi ? val.hi : val.en}
+            {(CATEGORIES_BY_TYPE[reportType] || []).map((item) => (
+              <option key={item.id} value={item.id}>
+                {isHi ? item.hi : item.en}
               </option>
             ))}
           </select>
+
           <input
             className="input-field"
             type="text"
             maxLength={220}
             required
             placeholder={
-              isHi
+              reportType === 'offer_help'
+                ? isHi
+                  ? 'उदा. मेट्रो गेट 1 के पास ठंडा पानी और छाया उपलब्ध...'
+                  : 'e.g. Cold drinking water & shade available outside Gate 1...'
+                : isHi
                 ? 'उदा. मुख्य अंडरपास के पास पानी भरा है...'
                 : 'e.g. Knee-deep water near metro gate 2...'
             }
@@ -224,52 +371,71 @@ export default function MapPage({ status, reports, lang, onReportsChanged }) {
       <section>
         <h2 className="section-title">
           {isHi
-            ? `स्थानीय समुदाय रिपोर्ट (${localReports.length})`
-            : `Local Community Reports (${localReports.length})`}
+            ? `स्थानीय सामुदायिक पिन (${localReports.length})`
+            : `Community Pins in Area (${localReports.length})`}
         </h2>
         <div className="action-list">
           {localReports.length === 0 ? (
             <div className="card" style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
               {isHi
-                ? 'इस क्षेत्र में अभी कोई रिपोर्ट नहीं है।'
-                : 'No ground reports posted in this neighbourhood yet.'}
+                ? 'इस क्षेत्र में अभी कोई पिन नहीं है।'
+                : 'No community pins posted in this neighbourhood yet.'}
             </div>
           ) : (
-            localReports.map((rep) => (
-              <div key={rep.id} className="card" style={{ display: 'grid', gap: 8 }}>
-                <div className="badge-row">
-                  <strong>{CATEGORY_LABELS[rep.category]?.[lang] || rep.category}</strong>
-                  <span className={rep.verified ? 'verified-tag' : 'unverified-tag'}>
-                    {rep.verified
-                      ? isHi
-                        ? 'सत्यापित'
-                        : 'Verified'
-                      : isHi
-                      ? 'असत्यापित'
-                      : 'Unverified'}
-                  </span>
+            localReports.map((rep) => {
+              const rType = rep.report_type || 'incident';
+              const typeBadge =
+                rType === 'offer_help'
+                  ? isHi
+                    ? 'मदद उपलब्ध'
+                    : 'Offering Help'
+                  : rType === 'request_help'
+                  ? isHi
+                    ? 'मदद चाहिए'
+                    : 'Help Needed'
+                  : isHi
+                  ? 'खतरा'
+                  : 'Incident';
+
+              return (
+                <div key={rep.id} className="card" style={{ display: 'grid', gap: 8 }}>
+                  <div className="badge-row">
+                    <strong>{ALL_CATEGORY_LABELS[rep.category]?.[lang] || rep.category}</strong>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <span className="feed-badge">{typeBadge}</span>
+                      <span className={rep.verified ? 'verified-tag' : 'unverified-tag'}>
+                        {rep.verified
+                          ? isHi
+                            ? 'सत्यापित'
+                            : 'Verified'
+                          : isHi
+                          ? 'असत्यापित'
+                          : 'Unverified'}
+                      </span>
+                    </div>
+                  </div>
+                  <p style={{ fontSize: '0.9rem' }}>{rep.note}</p>
+                  <div className="hero-meta">
+                    <span>{rep.created_at}</span>
+                    <button
+                      type="button"
+                      className="quick-chip"
+                      onClick={() => handleToggleVerify(rep.id)}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                    >
+                      {rep.verified ? <ShieldAlert size={14} /> : <CheckCircle2 size={14} />}
+                      {rep.verified
+                        ? isHi
+                          ? 'असत्यापित चिह्नित करें'
+                          : 'Mark Unverified'
+                        : isHi
+                        ? 'सत्यापित करें (डेमो)'
+                        : 'Verify (Demo)'}
+                    </button>
+                  </div>
                 </div>
-                <p style={{ fontSize: '0.9rem' }}>{rep.note}</p>
-                <div className="hero-meta">
-                  <span>{rep.created_at}</span>
-                  <button
-                    type="button"
-                    className="quick-chip"
-                    onClick={() => handleToggleVerify(rep.id)}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
-                  >
-                    {rep.verified ? <ShieldAlert size={14} /> : <CheckCircle2 size={14} />}
-                    {rep.verified
-                      ? isHi
-                        ? 'असत्यापित चिह्नित करें'
-                        : 'Mark Unverified'
-                      : isHi
-                      ? 'सत्यापित करें (डेमो)'
-                      : 'Verify (Demo)'}
-                  </button>
-                </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </section>

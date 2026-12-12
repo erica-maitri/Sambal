@@ -2,11 +2,14 @@ import { useState } from 'react';
 import {
   AlertTriangle,
   Bell,
+  Check,
   ChevronRight,
+  Copy,
   Droplets,
   Flame,
   MapPin,
   PhoneCall,
+  Share2,
   Shield,
   Volume2,
   VolumeX,
@@ -52,6 +55,7 @@ function ActionIcon({ icon }) {
 export default function HomePage({ status, lang, onNavigate }) {
   const [selectedHazard, setSelectedHazard] = useState(null);
   const [speaking, setSpeaking] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   if (!status) return null;
 
@@ -59,6 +63,21 @@ export default function HomePage({ status, lang, onNavigate }) {
   const risk = status.overall_risk;
   const riskLabel = RISK_LABELS[risk]?.[lang] || risk.toUpperCase();
   const summary = isHi ? status.summary_hi : status.summary_en;
+  const shareMessage = isHi ? status.sms_preview_hi : status.sms_preview_en;
+
+  const handleCopyAlert = async () => {
+    try {
+      await navigator.clipboard.writeText(shareMessage);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // ignore clipboard restrictions
+    }
+  };
+
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(
+    `संबल (Sambal) Alert\n${summary}\n\n${shareMessage}`
+  )}`;
 
   const handleSpeak = () => {
     if (!('speechSynthesis' in window)) return;
@@ -162,14 +181,30 @@ export default function HomePage({ status, lang, onNavigate }) {
 
         <p className="hero-summary">{summary}</p>
 
-        <div className="hero-meta">
+        <div className="hero-meta" style={{ flexWrap: 'wrap' }}>
           <span>
             {isHi ? 'अपडेट:' : 'Updated:'} {status.updated_at?.slice(11, 16) || 'Now'} IST
           </span>
-          <button type="button" className="speak-btn" onClick={handleSpeak}>
-            {speaking ? <VolumeX size={15} /> : <Volume2 size={15} />}
-            {speaking ? (isHi ? 'बंद करें' : 'Stop Audio') : isHi ? 'सुनें' : 'Listen'}
-          </button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="speak-btn" onClick={handleSpeak}>
+              {speaking ? <VolumeX size={15} /> : <Volume2 size={15} />}
+              {speaking ? (isHi ? 'बंद करें' : 'Stop') : isHi ? 'सुनें' : 'Listen'}
+            </button>
+            <button type="button" className="speak-btn" onClick={handleCopyAlert}>
+              {copied ? <Check size={15} color="#12B8A6" /> : <Copy size={15} />}
+              {copied ? (isHi ? 'कॉपी हुआ' : 'Copied!') : isHi ? 'कॉपी' : 'Copy'}
+            </button>
+            <a
+              className="speak-btn"
+              href={whatsappUrl}
+              target="_blank"
+              rel="noreferrer"
+              style={{ borderColor: 'rgba(18, 184, 166, 0.5)', color: '#6EF3E4' }}
+            >
+              <Share2 size={15} />
+              WhatsApp
+            </a>
+          </div>
         </div>
       </section>
 

@@ -140,6 +140,7 @@ export default function App() {
                 reports={reports}
                 lang={lang}
                 onReportsChanged={refreshReports}
+                onSelectNeighbourhood={setNeighbourhoodId}
               />
             )}
             {page === 'alerts' && (

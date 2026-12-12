@@ -6,6 +6,14 @@ export async function fetchNeighbourhoods() {
   return res.json();
 }
 
+export async function fetchNearestNeighbourhood(lat, lon) {
+  const res = await fetch(
+    `${API_BASE}/neighbourhoods/nearest?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`
+  );
+  if (!res.ok) throw new Error('Failed to match nearest neighbourhood');
+  return res.json();
+}
+
 export async function fetchStatus(neighbourhoodId, scenario = 'live') {
   const res = await fetch(
     `${API_BASE}/neighbourhood/${encodeURIComponent(neighbourhoodId)}/status?scenario=${encodeURIComponent(scenario)}`
