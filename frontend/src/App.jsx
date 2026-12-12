@@ -337,7 +337,12 @@ export default function App() {
                 />
               )}
               {page === 'alerts' && (
-                <AlertsPage playbookData={playbookData} status={status} lang={lang} />
+                <AlertsPage
+                  playbookData={playbookData}
+                  status={status}
+                  lang={lang}
+                  onNavigate={navigateTo}
+                />
               )}
               {page === 'agent' && <AgentPage status={status} lang={lang} />}
               {page === 'flow' && (

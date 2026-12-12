@@ -1,15 +1,17 @@
+import { useState } from 'react';
 import {
   ArrowDown,
   Bot,
-  CloudSun,
   HeartHandshake,
   PhoneCall,
   ShieldAlert,
   Umbrella,
   Wind,
+  CloudSun,
 } from 'lucide-react';
 
 export default function DecisionFlowchart({ status, lang, onNavigate }) {
+  const [selectedBranch, setSelectedBranch] = useState('commute');
   const isHi = lang === 'hi';
   if (!status) return null;
 
@@ -18,6 +20,48 @@ export default function DecisionFlowchart({ status, lang, onNavigate }) {
       ? status.actions[0].title_hi
       : status.actions[0].title_en
     : '';
+
+  const branches = [
+    {
+      id: 'commute',
+      icon: <Wind size={17} color="#2563EB" />,
+      title: isHi ? 'यदि आप बाहर जा रहे हैं' : 'Going Out / Commuting',
+      short: `${topAction} · ${isHi ? 'अंडरपास व धुंध वाले रास्ते जांचें।' : 'Check route waterlogging pins first.'}`,
+      detail: isHi
+        ? 'मैप पर जाकर अपने मार्ग के पीले/लाल पिन जांचें, पानी या न95 मास्क साथ रखें, और पीक धूप (12–3 बजे) में पैदल चलने से बचें।'
+        : 'Check the Live Map for unverified waterlogging or smoke pins on your route, carry drinking water + an N95 mask, and avoid peak 12–3 PM exposure.',
+      target: 'map',
+      cta: isHi ? 'लाइव मैप व रूट जांचें' : 'Check Live Route Pins',
+    },
+    {
+      id: 'family',
+      icon: <Umbrella size={17} color="#D97706" />,
+      title: isHi ? 'बच्चे, बुजुर्ग व कामगार' : 'Kids, Elderly & Workers',
+      short: isHi
+        ? '12–3 बजे धूप से बचें, हर 30 मिनट पानी/ORS पिएं, N95 रखें।'
+        : 'Avoid 12–3 PM sun, drink water/ORS every 30 min, wear N95 if AQI > 150.',
+      detail: isHi
+        ? 'बुजुर्गों और बच्चों के लिए घर के अंदर ठंडी हवा या छाया रखें। हर 30 मिनट में ORS/नींबू पानी दें और बाहर श्रम करने वालों को हर घंटे छाया ब्रेक दें।'
+        : 'Keep infants and seniors in cool shaded rooms, give ORS or lemon water every 30 minutes, and pause heavy outdoor labour during peak heat or AQI alerts.',
+      target: 'alerts',
+      cta: isHi ? 'सुरक्षा प्लेबुक खोलें' : 'Open Family Safety Track',
+    },
+    {
+      id: 'sos',
+      icon: <PhoneCall size={17} color="#DC2626" />,
+      title: isHi ? 'यदि तबीयत खराब या पानी भरा हो' : 'Emergency or Stuck?',
+      short: isHi
+        ? 'तुरंत 1077 (आपदा), 108 (एम्बुलेंस) या 112 पर कॉल करें।'
+        : 'Call 1077 (Delhi Disaster), 108 (Ambulance), or 112 immediately.',
+      detail: isHi
+        ? 'यदि किसी को चक्कर आए, बेहोशी लगे या सड़क पर गहरा पानी भरा हो, तो ठंडे स्थान पर ले जाकर तुरंत 1077 या 108 पर कॉल करें और पड़ोस से मदद मांगें।'
+        : 'Move the person to shade, cool with wet cloth, and immediately call 1077 (DDMA), 108 (Ambulance), or check verified nearby relief centres.',
+      target: 'resources',
+      cta: isHi ? 'आपात नंबर व शेल्टर खोलें' : 'Open 1077 Helplines & Kit',
+    },
+  ];
+
+  const activeBranch = branches.find((b) => b.id === selectedBranch) || branches[0];
 
   return (
     <section className="card">
@@ -75,50 +119,48 @@ export default function DecisionFlowchart({ status, lang, onNavigate }) {
           <span>{isHi ? 'अपनी स्थिति चुनें ↓' : 'Choose your situation today ↓'}</span>
         </div>
 
-        {/* Step 3: 3 Everyday Branches */}
+        {/* Step 3: 3 Interactive Citizen Branches */}
         <div className="fc-row-3">
-          <div className="fc-box fc-output">
-            <Wind size={17} color="#2563EB" />
-            <strong>{isHi ? 'यदि आप बाहर जा रहे हैं' : 'Going Out / Commuting'}</strong>
-            <span>
-              {topAction} · {isHi ? 'अंडरपास और मुख्य धुंध सड़कों से बचें।' : 'Check route waterlogging pins first.'}
-            </span>
-          </div>
-
-          <div className="fc-box fc-output">
-            <Umbrella size={17} color="#D97706" />
-            <strong>{isHi ? 'बच्चे, बुजुर्ग व कामगार' : 'Kids, Elderly & Workers'}</strong>
-            <span>
-              {isHi
-                ? '12–3 बजे धूप से बचें, हर 30 मिनट पानी/ORS पिएं, N95 मास्क रखें।'
-                : 'Avoid 12–3 PM sun, drink water/ORS every 30 min, wear N95 if AQI > 150.'}
-            </span>
-          </div>
-
-          <div className="fc-box fc-output">
-            <PhoneCall size={17} color="#DC2626" />
-            <strong>{isHi ? 'यदि तबीयत खराब या पानी भरा हो' : 'Emergency or Stuck?'}</strong>
-            <span>
-              {isHi
-                ? 'तुरंत 1077 (आपदा), 108 (एम्बुलेंस) या 112 पर कॉल करें।'
-                : 'Call 1077 (Delhi Disaster), 108 (Ambulance), or 112 immediately.'}
-            </span>
-          </div>
+          {branches.map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              className={`fc-box fc-output flow-node-btn ${selectedBranch === b.id ? 'highlight' : ''}`}
+              onClick={() => setSelectedBranch(b.id)}
+            >
+              {b.icon}
+              <strong style={{ color: 'var(--text-dark)' }}>{b.title}</strong>
+              <span>{b.short}</span>
+            </button>
+          ))}
         </div>
 
-        {/* Step 4: Quick Actions */}
-        {onNavigate && (
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
-            <button type="button" className="hero-primary-btn" onClick={() => onNavigate('agent')}>
-              <Bot size={15} />
-              {isHi ? 'संबल एजेंट से पूछें' : 'Ask Sambal Agent'}
-            </button>
-            <button type="button" className="hero-secondary-btn" onClick={() => onNavigate('map')}>
-              <HeartHandshake size={15} color="#0D9488" />
-              {isHi ? 'मैप पर मदद या समस्या पिन करें' : 'Pin Issue or Offer Help on Map'}
-            </button>
-          </div>
-        )}
+        {/* Selected Branch Action Card */}
+        <div className="flow-detail-drawer">
+          <strong style={{ fontSize: '0.92rem', color: '#1E3A8A' }}>{activeBranch.title}</strong>
+          <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-dark)', lineHeight: 1.5 }}>
+            {activeBranch.detail}
+          </p>
+          {onNavigate && (
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="hero-primary-btn"
+                onClick={() => onNavigate(activeBranch.target)}
+              >
+                {activeBranch.cta}
+              </button>
+              <button type="button" className="hero-secondary-btn" onClick={() => onNavigate('agent')}>
+                <Bot size={15} />
+                {isHi ? 'संबल एजेंट से पूछें' : 'Ask Sambal Agent'}
+              </button>
+              <button type="button" className="hero-secondary-btn" onClick={() => onNavigate('map')}>
+                <HeartHandshake size={15} color="#0D9488" />
+                {isHi ? 'पिन या मदद जोड़ें' : 'Pin Issue / Offer Help'}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

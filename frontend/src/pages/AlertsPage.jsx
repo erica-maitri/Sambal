@@ -1,10 +1,17 @@
 import { useState } from 'react';
 import {
+  ArrowRight,
   Bot,
+  CheckCircle2,
   CheckSquare,
+  Copy,
   GitBranch,
+  MapPin,
   MessageSquareText,
+  PhoneCall,
   Send,
+  Share2,
+  Smartphone,
   Users,
 } from 'lucide-react';
 import { askAssistant } from '../api';
@@ -17,9 +24,17 @@ const QUICK_QUESTIONS = [
   { en: 'What to carry in emergency kit?', hi: 'आपातकालीन किट में क्या रखें?' },
 ];
 
-export default function AlertsPage({ playbookData, status, lang }) {
+export default function AlertsPage({ playbookData, status, lang, onNavigate }) {
   const [subTab, setSubTab] = useState('checklist');
   const [checkedIds, setCheckedIds] = useState({});
+
+  const [activeFlowStep, setActiveFlowStep] = useState(1);
+  const [completedFlowSteps, setCompletedFlowSteps] = useState({});
+  const [smsMode, setSmsMode] = useState('standard');
+  const [smsNote, setSmsNote] = useState('');
+  const [smsPhone, setSmsPhone] = useState('');
+  const [smsCopied, setSmsCopied] = useState(false);
+  const [smsReceipt, setSmsReceipt] = useState('');
 
   const [question, setQuestion] = useState('');
   const [answerObj, setAnswerObj] = useState(null);
@@ -50,6 +65,93 @@ export default function AlertsPage({ playbookData, status, lang }) {
       : primaryHazard === 'aqi'
       ? `US AQI ${aqiVal}`
       : `${heatVal}°C Feels-Like`;
+
+  const shortNbName = nbName.split('(')[0].trim();
+  const baseSms =
+    smsMode === 'family'
+      ? isHi
+        ? `संबल परिवार अलर्ट (${shortNbName}): जोखिम ${status.overall_risk.toUpperCase()} | तापमान ${heatVal}°C, AQI ${aqiVal}। बच्चों व बुजुर्गों को अंदर रखें, ORS दें। मदद: 1077`
+        : `SAMBAL FAMILY CARE (${shortNbName}): ${status.overall_risk.toUpperCase()} (${heatVal}C, AQI ${aqiVal}). Keep elders/kids shaded, ORS ready, N95 out. Help: 1077`
+      : smsMode === 'bilingual'
+      ? `SAMBAL ${shortNbName}: ${status.overall_risk.toUpperCase()} (${heatVal}C, AQI ${aqiVal}, Rain ${rainVal}mm). Stay alert / सतर्क रहें. Help: 1077`
+      : isHi
+      ? sms_preview_hi
+      : sms_preview_en;
+
+  const composedSms = smsNote.trim() ? `${baseSms} | ${smsNote.trim()}` : baseSms;
+  const smsSegmentCount = Math.max(1, Math.ceil(composedSms.length / 160));
+  const cleanDigits = smsPhone.replace(/\D/g, '');
+  const smsHref = `sms:${cleanDigits}?body=${encodeURIComponent(composedSms)}`;
+  const whatsappHref = `https://wa.me/?text=${encodeURIComponent(composedSms)}`;
+
+  const flowSteps = [
+    {
+      n: 1,
+      t: isHi ? 'जाँचें' : 'Verify Risk',
+      d: isHi ? 'लाइव स्तर और समय देखें' : 'Check current Heat / AQI / Flood level',
+      detail: isHi
+        ? `${shortNbName} में अभी ${heatVal}°C (गर्मी), AQI ${aqiVal} और ${rainVal} mm बारिश दर्ज है। आधिकारिक स्तर: ${status.overall_risk.toUpperCase()}।`
+        : `${shortNbName} live thresholds: ${heatVal}°C feels-like, US AQI ${aqiVal}, ${rainVal} mm rain. Current tier: ${status.overall_risk.toUpperCase()}.`,
+      ctaLabel: isHi ? 'लाइव मैप देखें' : 'Inspect Live Map',
+      navTarget: 'map',
+    },
+    {
+      n: 2,
+      t: isHi ? 'सुरक्षित रहें' : 'Protect',
+      d: isHi ? 'दोपहर अंदर रहें / N95 पहनें' : 'Stay indoors 12–3 PM or wear N95',
+      detail: isHi
+        ? 'ऊपर दिए Safety Track के चरण पूरे करें: 12–3 बजे सीधी धूप से बचें, ORS/पानी पिएं और यदि AQI > 150 हो तो N95 पहनें।'
+        : 'Follow the Safety Track steps: avoid 12–3 PM outdoor sun, hydrate with ORS, wear N95 when AQI > 150, and avoid underpasses during heavy rain.',
+      ctaLabel: isHi ? 'सेफ्टी ट्रैक खोलें' : 'Open Safety Track',
+      actionFn: () => setSubTab('checklist'),
+    },
+    {
+      n: 3,
+      t: isHi ? 'साझा करें' : 'Alert Others',
+      d: isHi ? 'WhatsApp या SMS से सूचित करें' : 'Broadcast via SMS, WhatsApp, or Map pin',
+      detail: isHi
+        ? 'बिना इंटरनेट वाले बुजुर्गों या पड़ोसियों को नीचे दिए गए 160-अक्षर SMS या WhatsApp बटन से तुरंत चेतावनी भेजें।'
+        : 'Send the 160-char SMS preview below to neighbours on low bandwidth or post a ground pin so commuters know which road is blocked.',
+      ctaLabel: isHi ? 'नीचे SMS तैयार करें' : 'Jump to SMS Studio',
+      actionFn: () => {
+        document.getElementById('sms-studio-card')?.scrollIntoView({ behavior: 'smooth' });
+      },
+    },
+    {
+      n: 4,
+      t: isHi ? 'मदद लें' : 'Call Aid',
+      d: isHi ? '1077 / 112 या जल बोर्ड 1916' : 'Dial 1077 / 112 or Ambulance 108',
+      detail: isHi
+        ? 'चक्कर, सांस की तकलीफ या जलभराव फंसने पर तुरंत दिल्ली आपदा हेल्पलाइन 1077, एम्बुलेंस 108 या 112 पर कॉल करें।'
+        : 'For dizziness, heat exhaustion, breathing distress, or flood stranding, immediately dial Delhi DDMA 1077, Ambulance 108, or Emergency 112.',
+      ctaLabel: isHi ? 'हेल्पलाइन व शेल्टर देखें' : 'Open Helplines & Kit',
+      navTarget: 'resources',
+    },
+  ];
+
+  const activeStepObj = flowSteps.find((s) => s.n === activeFlowStep) || flowSteps[0];
+  const flowDoneCount = flowSteps.filter((s) => completedFlowSteps[s.n]).length;
+
+  const handleCopySms = async () => {
+    try {
+      await navigator.clipboard.writeText(composedSms);
+      setSmsCopied(true);
+      setTimeout(() => setSmsCopied(false), 2000);
+    } catch {
+      setSmsCopied(false);
+    }
+  };
+
+  const handleSimulateSms = (e) => {
+    e.preventDefault();
+    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const target = cleanDigits ? `+91-${cleanDigits.slice(-10)}` : isHi ? 'स्थानीय पड़ोस सूची (डेमो)' : 'Local Ward List (Demo)';
+    setSmsReceipt(
+      isHi
+        ? `सिम्युलेटेड SMS तैयार (${timeStr}) → ${target}: "${composedSms.slice(0, 68)}..."`
+        : `Simulated SMS queued at ${timeStr} → ${target} (${composedSms.length} chars, ${smsSegmentCount} SMS)`
+    );
+  };
 
   const toggleStep = (id) => {
     setCheckedIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -164,66 +266,227 @@ export default function AlertsPage({ playbookData, status, lang }) {
         </div>
       )}
 
-      {/* Sub-Page 2: Visual Hazard Flow + SMS Preview */}
+      {/* Sub-Page 2: Interactive Emergency Response Flow + SMS Studio */}
       {subTab === 'flow' && (
         <div style={{ display: 'grid', gap: 20 }}>
           <section className="card">
-            <div className="card-title">
-              {isHi ? 'आपातकालीन प्रतिक्रिया क्रम' : 'Step-by-Step Emergency Response Flow'}
-            </div>
-            <div className="flow-diagram">
-              {[
-                {
-                  n: '1',
-                  t: isHi ? 'जाँचें' : 'Verify Risk',
-                  d: isHi ? 'लाइव स्तर और समय देखें' : 'Check current Heat / AQI / Flood level',
-                },
-                {
-                  n: '2',
-                  t: isHi ? 'सुरक्षित रहें' : 'Protect',
-                  d: isHi ? 'दोपहर अंदर रहें / N95 पहनें' : 'Stay indoors 12–3 PM or wear N95',
-                },
-                {
-                  n: '3',
-                  t: isHi ? 'साझा करें' : 'Alert Others',
-                  d: isHi ? 'WhatsApp या मैप पिन से बताएं' : 'Share via WhatsApp or Map pin',
-                },
-                {
-                  n: '4',
-                  t: isHi ? 'मदद लें' : 'Call Aid',
-                  d: isHi ? '1077 / 112 या जल बोर्ड 1916' : 'Dial 1077 / 112 or Ambulance 108',
-                },
-              ].map((step) => (
-                <div key={step.n} className="flow-node">
-                  <span className="flow-step-num">{step.n}</span>
-                  <strong style={{ fontSize: '0.96rem' }}>{step.t}</strong>
-                  <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{step.d}</span>
+            <div className="card-head">
+              <div>
+                <div className="card-title">
+                  {isHi ? 'आपातकालीन प्रतिक्रिया क्रम (टैप करके चुनें)' : 'Interactive Emergency Response Flow'}
                 </div>
-              ))}
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                  {isHi ? 'किसी भी चरण पर क्लिक करके लाइव निर्देश व कार्रवाई देखें।' : 'Tap any step below to inspect live actions and mark it complete.'}
+                </p>
+              </div>
+              <span className="feed-badge">{flowDoneCount} / 4 {isHi ? 'पूर्ण' : 'DONE'}</span>
+            </div>
+
+            <div className="flow-diagram">
+              {flowSteps.map((step) => {
+                const isSelected = activeFlowStep === step.n;
+                const isDone = !!completedFlowSteps[step.n];
+                return (
+                  <button
+                    key={step.n}
+                    type="button"
+                    className={`flow-node flow-node-btn ${isSelected ? 'highlight' : ''} ${isDone ? 'flow-done' : ''}`}
+                    onClick={() => setActiveFlowStep(step.n)}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                      <span
+                        className="flow-step-num"
+                        style={{
+                          background: isDone ? '#10B981' : isSelected ? '#2563EB' : '#475569',
+                        }}
+                      >
+                        {isDone ? '✓' : step.n}
+                      </span>
+                      {isSelected && (
+                        <span style={{ fontSize: '0.7rem', fontWeight: 800, color: '#2563EB' }}>
+                          {isHi ? 'सक्रिय' : 'ACTIVE'}
+                        </span>
+                      )}
+                    </div>
+                    <strong style={{ fontSize: '0.96rem', color: 'var(--text-dark)' }}>{step.t}</strong>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{step.d}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Interactive Step Detail Drawer */}
+            <div className="flow-detail-drawer">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <strong style={{ fontSize: '0.94rem', color: '#1E3A8A' }}>
+                  {isHi ? `चरण ${activeStepObj.n}: ${activeStepObj.t}` : `Step ${activeStepObj.n}: ${activeStepObj.t}`}
+                </strong>
+                <button
+                  type="button"
+                  className={`subpage-pill ${completedFlowSteps[activeStepObj.n] ? 'active' : ''}`}
+                  onClick={() =>
+                    setCompletedFlowSteps((prev) => ({
+                      ...prev,
+                      [activeStepObj.n]: !prev[activeStepObj.n],
+                    }))
+                  }
+                >
+                  <CheckCircle2 size={14} />
+                  {completedFlowSteps[activeStepObj.n]
+                    ? isHi
+                      ? 'पूर्ण हुआ ✓'
+                      : 'Completed ✓'
+                    : isHi
+                    ? 'पूर्ण चिह्नित करें'
+                    : 'Mark Step Done'}
+                </button>
+              </div>
+
+              <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--text-dark)', lineHeight: 1.5 }}>
+                {activeStepObj.detail}
+              </p>
+
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                <button
+                  type="button"
+                  className="hero-primary-btn"
+                  onClick={() => {
+                    if (activeStepObj.actionFn) {
+                      activeStepObj.actionFn();
+                    } else if (activeStepObj.navTarget && onNavigate) {
+                      onNavigate(activeStepObj.navTarget);
+                    }
+                  }}
+                >
+                  {activeStepObj.ctaLabel}
+                  <ArrowRight size={14} />
+                </button>
+                {activeStepObj.n < 4 && (
+                  <button
+                    type="button"
+                    className="hero-secondary-btn"
+                    onClick={() => setActiveFlowStep((s) => Math.min(4, s + 1))}
+                  >
+                    {isHi ? 'अगला चरण →' : 'Next Step →'}
+                  </button>
+                )}
+              </div>
             </div>
           </section>
 
-          <section className="card">
+          <section id="sms-studio-card" className="card">
             <div className="card-head">
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <MessageSquareText size={18} color="#2563EB" />
                 <span className="card-title">
-                  {isHi ? 'कम नेटवर्क SMS अलर्ट (160 अक्षर)' : 'Low-Bandwidth 160-Char SMS Preview'}
+                  {isHi ? 'इंटरैक्टिव कम-नेटवर्क SMS अलर्ट स्टूडियो' : 'Interactive Low-Bandwidth SMS Studio'}
                 </span>
               </div>
+              <span className="feed-badge">
+                {composedSms.length} / 160 {isHi ? 'अक्षर' : 'chars'} · {smsSegmentCount} SMS
+              </span>
             </div>
-            <div
-              style={{
-                padding: 16,
-                borderRadius: 14,
-                background: '#0F2147',
-                color: '#A7F3D0',
-                fontFamily: 'monospace',
-                fontSize: '0.9rem',
-              }}
-            >
-              {isHi ? sms_preview_hi : sms_preview_en}
+
+            {/* Template Mode Pills */}
+            <div className="subpage-pills">
+              {[
+                { id: 'standard', en: 'Standard Alert', hi: 'सामान्य अलर्ट' },
+                { id: 'family', en: 'Family & Elderly', hi: 'परिवार व बुजुर्ग' },
+                { id: 'bilingual', en: 'EN + हिंदी Compact', hi: 'दोनों भाषाएं' },
+              ].map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={`subpage-pill ${smsMode === m.id ? 'active' : ''}`}
+                  onClick={() => {
+                    setSmsMode(m.id);
+                    setSmsReceipt('');
+                  }}
+                >
+                  {isHi ? m.hi : m.en}
+                </button>
+              ))}
             </div>
+
+            {/* Bright Daylight Phone SMS Bubble Preview */}
+            <div className="sms-phone-preview">
+              <div className="sms-phone-bar">
+                <span>
+                  <Smartphone size={13} /> {isHi ? 'संबल ऑफ़लाइन SMS प्रीव्यू' : 'Sambal Offline SMS Fallback'}
+                </span>
+                <span>{shortNbName}</span>
+              </div>
+              <div className="sms-bubble-msg">{composedSms}</div>
+            </div>
+
+            {/* Optional Note + Action Buttons */}
+            <form onSubmit={handleSimulateSms} style={{ display: 'grid', gap: 10 }}>
+              <div className="web-grid-2" style={{ gap: 10 }}>
+                <input
+                  type="text"
+                  className="input-field"
+                  maxLength={55}
+                  value={smsNote}
+                  onChange={(e) => setSmsNote(e.target.value)}
+                  placeholder={
+                    isHi ? 'वैकल्पिक नोट जोड़ें (उदा. गेट 2 बंद है)...' : 'Add short local note (e.g. Gate 2 waterlogged)...'
+                  }
+                />
+                <input
+                  type="tel"
+                  className="input-field"
+                  maxLength={14}
+                  value={smsPhone}
+                  onChange={(e) => setSmsPhone(e.target.value)}
+                  placeholder={isHi ? 'मोबाइल नंबर (वैकल्पिक, डेमो टेस्ट)' : 'Mobile number (optional demo test)'}
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                <a className="hero-primary-btn" href={smsHref}>
+                  <Smartphone size={14} />
+                  {isHi ? 'फ़ोन SMS ऐप में खोलें' : 'Open Phone SMS App'}
+                </a>
+                <a
+                  className="hero-secondary-btn"
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Share2 size={14} color="#0D9488" />
+                  WhatsApp
+                </a>
+                <button type="button" className="hero-secondary-btn" onClick={handleCopySms}>
+                  <Copy size={14} color="#2563EB" />
+                  {smsCopied ? (isHi ? 'कॉपी हो गया ✓' : 'Copied ✓') : isHi ? 'SMS कॉपी करें' : 'Copy SMS'}
+                </button>
+                <button type="submit" className="quick-chip">
+                  <Send size={13} color="#059669" style={{ marginRight: 5, verticalAlign: 'middle' }} />
+                  {isHi ? 'डेमो टेस्ट भेजें' : 'Simulate Dispatch'}
+                </button>
+              </div>
+            </form>
+
+            {smsReceipt && (
+              <div
+                style={{
+                  padding: '10px 14px',
+                  borderRadius: 12,
+                  background: '#ECFDF5',
+                  border: '1px solid #A7F3D0',
+                  color: '#065F46',
+                  fontSize: '0.82rem',
+                  fontWeight: 600,
+                }}
+              >
+                {smsReceipt} ·{' '}
+                <em>
+                  {isHi
+                    ? 'डेमो सिमुलेशन (कोई टेलीकॉम गेटवे नहीं)'
+                    : 'Demo Simulation (offline preview)'}
+                </em>
+              </div>
+            )}
           </section>
         </div>
       )}

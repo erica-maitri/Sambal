@@ -164,47 +164,29 @@ export default function MapPage({
     }
 
     const zoneColor = RISK_HEX[status.overall_risk] || '#10B981';
-    const zonesToDraw = neighbourhoods.length ? neighbourhoods : [nb];
 
-    zonesToDraw.forEach((zone) => {
-      const isSelected = zone.id === nb.id;
-      const color = isSelected ? zoneColor : '#2563EB';
-      const ring = L.circle([zone.lat, zone.lon], {
-        radius: zone.radius_m || 1600,
-        color,
-        weight: isSelected ? 2.5 : 1.5,
-        dashArray: isSelected ? null : '5 5',
-        fillColor: color,
-        fillOpacity: isSelected ? 0.2 : 0.08,
-      })
-        .bindPopup(
-          `<strong>${isHi ? zone.name_hi : zone.name_en}</strong><br/>${
-            isSelected
-              ? `Active Zone · Risk: ${status.overall_risk.toUpperCase()}`
-              : isHi
-              ? 'इस क्षेत्र को देखने के लिए चुनें'
-              : 'Tap zone button below to switch here'
-          }`
-        )
-        .addTo(group);
+    // Draw only the selected neighbourhood's risk-colored zone ring (no blue rings)
+    L.circle([nb.lat, nb.lon], {
+      radius: nb.radius_m || 1600,
+      color: zoneColor,
+      weight: 2.5,
+      fillColor: zoneColor,
+      fillOpacity: 0.18,
+    })
+      .bindPopup(
+        `<strong>${isHi ? nb.name_hi : nb.name_en}</strong><br/>Risk: ${status.overall_risk.toUpperCase()}`
+      )
+      .addTo(group);
 
-      ring.on('click', () => {
-        if (!isSelected && onSelectNeighbourhood) {
-          onSelectNeighbourhood(zone.id);
-          setViewScope('zone');
-        }
-      });
-
-      L.circleMarker([zone.lat, zone.lon], {
-        radius: isSelected ? 8 : 6,
-        color: '#FFFFFF',
-        weight: 2,
-        fillColor: color,
-        fillOpacity: 1,
-      })
-        .bindPopup(`<strong>${isHi ? zone.name_hi : zone.name_en}</strong>`)
-        .addTo(group);
-    });
+    L.circleMarker([nb.lat, nb.lon], {
+      radius: 8,
+      color: '#FFFFFF',
+      weight: 2,
+      fillColor: zoneColor,
+      fillOpacity: 1,
+    })
+      .bindPopup(`<strong>${isHi ? nb.name_hi : nb.name_en}</strong>`)
+      .addTo(group);
 
     if (userCoords) {
       L.circleMarker([userCoords.lat, userCoords.lon], {
@@ -479,9 +461,26 @@ export default function MapPage({
               </div>
               <p className="map-guide-copy">
                 {isHi
-                  ? 'बड़ा गोला (Ring) प्रत्येक दिल्ली ज़ोन के 1.6 किमी दायरे में सक्रिय मौसम, AQI और बाढ़ जोखिम स्तर को दिखाता है। किसी भी रिंग पर टैप करके क्षेत्र बदलें।'
-                  : 'Each large Zone Ring covers a ~1.6 km neighbourhood monitoring zone colored by live Heat + AQI + Flood risk. Tap any ring on the map to switch your active zone.'}
+                  ? 'रंगीन गोला (Ring) चुने हुए क्षेत्र के ~1.6 किमी दायरे में लाइव हीट, AQI व बाढ़ जोखिम स्तर (हरा=कम, पीला=मध्यम, लाल=उच्च) दिखाता है। नीचे किसी भी क्षेत्र या पिन पर टैप करें।'
+                  : 'The colored Zone Ring shows your selected area’s ~1.6 km risk radius computed from live Open-Meteo weather, CAMS AQI & GloFAS rules (Green = Low, Amber = Moderate, Red = High/Severe). Ground pins are crowdsourced (Unverified until checked).'}
               </p>
+              {neighbourhoods.length > 0 && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                  {neighbourhoods.map((z) => (
+                    <button
+                      key={z.id}
+                      type="button"
+                      className={`subpage-pill ${z.id === nb.id ? 'active' : ''}`}
+                      onClick={() => {
+                        onSelectNeighbourhood?.(z.id);
+                        setViewScope('zone');
+                      }}
+                    >
+                      {(isHi ? z.name_hi : z.name_en).split(' (')[0]}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="map-dot-legend">
                 <span className="legend-pill">
                   <i className="dot-swatch" style={{ background: '#F59E0B' }} />
@@ -497,7 +496,7 @@ export default function MapPage({
                 </span>
                 <span className="legend-pill">
                   <i className="dot-swatch" style={{ background: '#2563EB' }} />
-                  {isHi ? 'नीला पिन: अन्य ज़ोन / GPS' : 'Blue Dot: Zone Hub / GPS'}
+                  {isHi ? 'नीला बिंदु: आपका GPS' : 'Blue Dot: Your GPS Location'}
                 </span>
               </div>
             </div>
