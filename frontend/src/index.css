@@ -1239,29 +1239,29 @@ a {
   }
 }
 
-/* ================= SCROLLABLE BOARD-GAME PLAYBOOK TRACK (react.gg Inspired) ================= */
+/* ================= FULL-PAGE DAYLIGHT WINDING PLAYBOOK TRACK ================= */
 .playbook-board {
   border-radius: 22px;
   overflow: hidden;
-  background: #121826;
-  border: 1px solid #1e293b;
+  background: #ffffff;
+  border: 1px solid var(--border-light);
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
 }
 
 .board-top {
-  padding: 16px 18px;
-  background: linear-gradient(135deg, #0f172a, #1e293b);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 16px 20px;
+  background: linear-gradient(135deg, #0d9488, #2563eb);
+  border-bottom: 1px solid #bae6fd;
 }
 
 .start-flag {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: #10b981;
-  color: #052e16;
+  background: #ffffff;
+  color: #065f46;
   font-size: 0.72rem;
   font-weight: 900;
   padding: 5px 10px;
@@ -1271,20 +1271,19 @@ a {
 }
 
 .board-scroll-area {
-  max-height: 490px;
-  overflow-y: auto;
-  padding: 20px 18px;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
-  background-size: 16px 16px;
+  padding: 22px 20px;
+  background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%);
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 18px 18px;
 }
 
 .winding-track {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  border-left: 6px solid #fef3c7;
+  gap: 22px;
+  border-left: 6px solid #fcd34d;
   margin-left: 14px;
-  padding-left: 20px;
+  padding-left: 22px;
   position: relative;
 }
 
@@ -1303,39 +1302,41 @@ a {
 
 .track-num-circle {
   position: absolute;
-  left: -35px;
-  width: 26px;
-  height: 26px;
+  left: -38px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  background: #fef3c7;
-  color: #0f172a;
-  font-size: 0.72rem;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 0.74rem;
   font-weight: 900;
   display: grid;
   place-items: center;
-  border: 2px solid #0f172a;
+  border: 3px solid #ffffff;
+  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.3);
 }
 
 .track-station-label {
   font-size: 0.84rem;
   font-weight: 900;
   letter-spacing: 0.04em;
-  color: #f472b6;
+  color: #0d9488;
 }
 
 .track-card {
-  background: rgba(30, 41, 59, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #ffffff;
+  border: 1px solid var(--border-light);
   border-radius: 16px;
-  padding: 14px;
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .tactile-box {
-  background: #0f172a;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #f8fafc;
+  border: 1px solid var(--border-light);
   border-radius: 12px;
   padding: 12px;
   display: grid;
@@ -1356,13 +1357,13 @@ a {
 }
 
 .tactile-pill.ready {
-  background: rgba(16, 185, 129, 0.2);
-  color: #6ee7b7;
+  background: #d1fae5;
+  color: #065f46;
 }
 
 .tactile-pill.unprep {
-  background: rgba(239, 68, 68, 0.2);
-  color: #fca5a5;
+  background: #fee2e2;
+  color: #991b1b;
 }
 
 .tactile-switch-row {
@@ -1376,8 +1377,8 @@ a {
   width: 48px;
   height: 26px;
   border-radius: 999px;
-  border: 1.5px solid #475569;
-  background: #1e293b;
+  border: 1.5px solid #cbd5e1;
+  background: #e2e8f0;
   padding: 2px;
   cursor: pointer;
   display: flex;
@@ -1387,7 +1388,7 @@ a {
 
 .tactile-switch.on {
   background: #0d9488;
-  border-color: #34d399;
+  border-color: #10b981;
 }
 
 .tactile-knob {
@@ -1395,6 +1396,7 @@ a {
   height: 19px;
   border-radius: 50%;
   background: #ffffff;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.2);
   transition: transform 0.2s ease;
 }
 
@@ -1408,8 +1410,8 @@ a {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: #fffbeb;
+  border: 1px solid #fde68a;
   border-radius: 12px;
   padding: 10px 12px;
 }
@@ -1430,37 +1432,37 @@ a {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 11px;
+  padding: 9px 12px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(15, 23, 42, 0.65);
-  color: #f8fafc;
-  font-size: 0.82rem;
+  border: 1px solid var(--border-light);
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 0.84rem;
   text-align: left;
   cursor: pointer;
 }
 
 .station-check-btn.done {
-  border-color: rgba(16, 185, 129, 0.5);
-  background: rgba(16, 185, 129, 0.12);
+  border-color: #6ee7b7;
+  background: #ecfdf5;
   text-decoration: line-through;
-  color: #94a3b8;
+  color: #64748b;
 }
 
 .finish-badge {
   align-self: flex-start;
-  background: #10b981;
-  color: #052e16;
-  font-size: 0.74rem;
+  background: #d1fae5;
+  color: #065f46;
+  font-size: 0.75rem;
   font-weight: 900;
-  padding: 6px 12px;
+  padding: 6px 14px;
   border-radius: 999px;
+  border: 1px solid #6ee7b7;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .floating-agent-btn {
-    bottom: 72px;
-    right: 14px;
+    display: none;
   }
 }
 
@@ -1491,7 +1493,7 @@ a {
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1024px) {
   .splash-card {
     grid-template-columns: 1fr;
     max-width: 540px;
@@ -1505,7 +1507,7 @@ a {
   .right-rail {
     grid-column: 1;
     grid-template-columns: 1fr;
-    padding-bottom: 84px;
+    padding-bottom: 88px;
   }
   .mobile-header {
     display: flex;
@@ -1542,12 +1544,12 @@ a {
     border-top: 1px solid var(--border-light);
     box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.08);
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 4px;
-    padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+    grid-template-columns: repeat(6, 1fr);
+    gap: 2px;
+    padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
   }
   .nav-btn {
-    min-height: 50px;
+    min-height: 48px;
     border: none;
     background: transparent;
     color: var(--text-muted);
@@ -1555,19 +1557,17 @@ a {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    font-size: 0.7rem;
+    gap: 2px;
+    font-size: 0.65rem;
     font-weight: 600;
-    border-radius: 12px;
+    border-radius: 10px;
     cursor: pointer;
+    padding: 2px;
   }
   .nav-btn.active {
     background: var(--royal-soft);
     color: var(--royal-blue);
     font-weight: 800;
-  }
-  .floating-agent-btn {
-    display: none;
   }
 }
 

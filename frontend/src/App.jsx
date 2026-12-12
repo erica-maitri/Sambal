@@ -347,41 +347,43 @@ export default function App() {
         />
       </div>
 
-      {/* Mobile Bottom Nav (5 clean primary tabs) */}
+      {/* Mobile Bottom Nav (mirrors all 6 left-sidebar tabs) */}
       <nav className="bottom-nav" aria-label="Mobile navigation">
-        {navItems
-          .filter((item) => item.id !== 'flow')
-          .map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`nav-btn ${page === item.id ? 'active' : ''}`}
-              onClick={() => navigateTo(item.id)}
-            >
-              {item.icon}
-              <span>
-                {item.id === 'home'
-                  ? isHi
-                    ? 'होम'
-                    : 'Home'
-                  : item.id === 'map'
-                  ? isHi
-                    ? 'मैप'
-                    : 'Map'
-                  : item.id === 'alerts'
-                  ? isHi
-                    ? 'गाइड'
-                    : 'Playbook'
-                  : item.id === 'agent'
-                  ? isHi
-                    ? 'एजेंट'
-                    : 'Agent'
-                  : isHi
-                  ? 'मदद'
-                  : 'Help'}
-              </span>
-            </button>
-          ))}
+        {navItems.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`nav-btn ${page === item.id ? 'active' : ''}`}
+            onClick={() => navigateTo(item.id)}
+          >
+            {item.icon}
+            <span>
+              {item.id === 'home'
+                ? isHi
+                  ? 'होम'
+                  : 'Home'
+                : item.id === 'map'
+                ? isHi
+                  ? 'मैप'
+                  : 'Map'
+                : item.id === 'alerts'
+                ? isHi
+                  ? 'गाइड'
+                  : 'Playbook'
+                : item.id === 'agent'
+                ? isHi
+                  ? 'एजेंट'
+                  : 'Agent'
+                : item.id === 'flow'
+                ? isHi
+                  ? 'फ़्लो'
+                  : 'Flow'
+                : isHi
+                ? 'मदद'
+                : 'Help'}
+            </span>
+          </button>
+        ))}
       </nav>
 
       {/* Always-Accessible Floating Agent Button */}

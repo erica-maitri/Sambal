@@ -139,8 +139,8 @@ export default function StorySceneVisual({
             <div style={{ fontWeight: 800, fontSize: '0.96rem', color: '#FFFFFF' }}>
               {neighbourhoodName} · {journey.badge}
             </div>
-            <div style={{ fontSize: '0.75rem', color: '#94A3B8' }}>
-              {isHi ? 'स्क्रॉल करें और हर चरण पूरा करें' : 'Scroll the safety track & test each step'} · {metricText}
+            <div style={{ fontSize: '0.75rem', color: 'rgba(255, 255, 255, 0.88)' }}>
+              {isHi ? 'नीचे स्क्रॉल करें और हर चरण पूरा करें' : 'Follow the safety track down & test each step'} · {metricText}
             </div>
           </div>
         </div>
@@ -165,11 +165,11 @@ export default function StorySceneVisual({
                 </div>
 
                 <div className="track-card">
-                  <p style={{ fontSize: '0.88rem', color: '#E2E8F0', lineHeight: 1.45 }}>
+                  <p style={{ fontSize: '0.88rem', color: '#334155', lineHeight: 1.45 }}>
                     {isHi ? st.desc_hi : st.desc_en}
                   </p>
 
-                  {/* Station 01 Tactile Switch (Traditional vs Sambal Ready, react.gg style!) */}
+                  {/* Station 01 Tactile Switch (Unprepared vs Sambal Ready) */}
                   {st.unprepared_en && (
                     <div className="tactile-box">
                       <div className="tactile-columns">
@@ -192,7 +192,7 @@ export default function StorySceneVisual({
                       </div>
 
                       <div className="tactile-switch-row">
-                        <span style={{ fontSize: '0.73rem', color: !preparedMode ? '#FCA5A5' : '#94A3B8' }}>
+                        <span style={{ fontSize: '0.73rem', color: !preparedMode ? '#DC2626' : '#64748B', fontWeight: 600 }}>
                           {isHi ? 'बिना तैयारी' : 'Unprepared'}
                         </span>
                         <button
@@ -203,7 +203,7 @@ export default function StorySceneVisual({
                         >
                           <span className="tactile-knob" />
                         </button>
-                        <span style={{ fontSize: '0.73rem', color: preparedMode ? '#6EE7B7' : '#94A3B8', fontWeight: 700 }}>
+                        <span style={{ fontSize: '0.73rem', color: preparedMode ? '#059669' : '#64748B', fontWeight: 700 }}>
                           {isHi ? 'संबल तैयार' : 'Sambal Ready'}
                         </span>
                       </div>
@@ -213,8 +213,8 @@ export default function StorySceneVisual({
                   {/* Station 02 Local Note + Emergency Call */}
                   {st.sos && (
                     <div className="station-alert-strip">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: '#FDE68A' }}>
-                        <ShieldAlert size={14} />
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: '#92400E', fontWeight: 600 }}>
+                        <ShieldAlert size={14} color="#D97706" />
                         <span>{localNote}</span>
                       </div>
                       <a href={`tel:${st.sos}`} className="station-sos-btn">
