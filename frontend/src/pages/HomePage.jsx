@@ -21,7 +21,7 @@ import {
   Tooltip,
 } from 'chart.js';
 import { Bar } from 'react-chartjs-2';
-import SambalMascot from '../components/SambalMascot';
+import Climate3DVisual from '../components/Climate3DVisual';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
@@ -162,9 +162,7 @@ export default function HomePage({
           </div>
         </div>
 
-        <div className="mascot-hero-art" style={{ overflow: 'hidden' }}>
-          <SambalMascot size={178} risk={risk} primaryHazard={primaryHazard} />
-        </div>
+        <Climate3DVisual status={status} lang={lang} />
       </section>
 
       {/* Priority Action Strip ("Continue Learning" Card Style) */}

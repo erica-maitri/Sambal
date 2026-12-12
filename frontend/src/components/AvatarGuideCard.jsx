@@ -1,6 +1,5 @@
-import { ArrowRight, ChevronLeft, Volume2, VolumeX } from 'lucide-react';
+import { ArrowRight, ChevronLeft, Compass, Volume2, VolumeX } from 'lucide-react';
 import { useState } from 'react';
-import SambalMascot from './SambalMascot';
 
 const GUIDE_STEPS = [
   {
@@ -8,9 +7,9 @@ const GUIDE_STEPS = [
     title_en: 'Step 1: Neighbourhood Risk',
     title_hi: 'चरण 1: क्षेत्र का जोखिम',
     msg_en:
-      'Namaste! I am Prakriti Mitra. Here you see live heat, air & flood risk fused into clear steps.',
+      'See live heat, AQI & flood risk fused into clear daily actions—plus WhatsApp sharing.',
     msg_hi:
-      'नमस्ते! मैं प्रकृति मित्र हूँ। यहाँ गर्मी, हवा और बाढ़ के जोखिम सीधे सरल कदमों में दिखते हैं।',
+      'गर्मी, हवा और बाढ़ के जोखिम को सीधे सरल दैनिक कदमों में देखें।',
     nextLabel_en: 'Next: Live Map',
     nextLabel_hi: 'अगला: लाइव मैप',
     nextPage: 'map',
@@ -20,9 +19,9 @@ const GUIDE_STEPS = [
     title_en: 'Step 2: Live Map & Pins',
     title_hi: 'चरण 2: लाइव मैप और पिन',
     msg_en:
-      'Tap "Use My GPS" to find your zone, or switch to "Post Pin" to report waterlogging or offer water!',
+      'Tap "Use My GPS" to find your zone, or post waterlogging reports & water offers.',
     msg_hi:
-      '"मेरा GPS" दबाकर अपना क्षेत्र चुनें, या "पिन जोड़ें" से जलभराव रिपोर्ट करें या मदद साझा करें!',
+      '"मेरा GPS" दबाकर अपना क्षेत्र चुनें या जलभराव रिपोर्ट और मदद पिन करें।',
     nextLabel_en: 'Next: Playbook',
     nextLabel_hi: 'अगला: सुरक्षा गाइड',
     nextPage: 'alerts',
@@ -44,21 +43,21 @@ const GUIDE_STEPS = [
     title_en: 'Step 4: Sambal Agent',
     title_hi: 'चरण 4: संबल एजेंट',
     msg_en:
-      'Ask me anything about today’s heat, air quality, flooding, or commute safety in English or Hindi!',
+      'Ask anything about today’s heat, air quality, flooding, or commute safety.',
     msg_hi:
-      'आज की गर्मी, हवा, बाढ़ या सफर की सुरक्षा के बारे में मुझसे कोई भी सवाल पूछें!',
-    nextLabel_en: 'Next: Data Flowchart',
-    nextLabel_hi: 'अगला: डेटा फ़्लोचार्ट',
+      'आज की गर्मी, हवा, बाढ़ या सफर की सुरक्षा के बारे में कोई भी सवाल पूछें।',
+    nextLabel_en: 'Next: Safety Flow',
+    nextLabel_hi: 'अगला: सुरक्षा प्रवाह',
     nextPage: 'flow',
   },
   {
     page: 'flow',
-    title_en: 'Step 5: Live Data Flowchart',
-    title_hi: 'चरण 5: डेटा फ़्लोचार्ट',
+    title_en: 'Step 5: Safety Flowchart',
+    title_hi: 'चरण 5: सुरक्षा फ़्लोचार्ट',
     msg_en:
-      'See the full flowchart of how Open-Meteo feeds turn into threshold scores and citizen outputs.',
+      'Follow the step-by-step citizen flowchart from live conditions to your safest action.',
     msg_hi:
-      'फ़्लोचार्ट में देखें कि लाइव ओपन डेटा कैसे जोखिम स्कोर और चेतावनी में बदलता है।',
+      'मौजूदा स्थिति से लेकर सबसे सुरक्षित कदम तक का आसान फ़्लोचार्ट देखें।',
     nextLabel_en: 'Next: Helplines',
     nextLabel_hi: 'अगला: हेल्पलाइन',
     nextPage: 'resources',
@@ -68,9 +67,9 @@ const GUIDE_STEPS = [
     title_en: 'Step 6: Helplines & Kit',
     title_hi: 'चरण 6: हेल्पलाइन और किट',
     msg_en:
-      'One tap calls verified Delhi numbers (1077, 112) and saves your emergency grab-bag checklist!',
+      'One tap dials verified Delhi numbers (1077, 112) and tracks your grab-bag kit.',
     msg_hi:
-      'एक टैप से 1077 व 112 पर कॉल करें और अपनी इमरजेंसी किट चेकलिस्ट तैयार रखें!',
+      'एक टैप से 1077 व 112 पर कॉल करें और अपनी इमरजेंसी किट चेकलिस्ट तैयार रखें।',
     nextLabel_en: 'Finish Tour',
     nextLabel_hi: 'टूर पूरा करें',
     nextPage: 'home',
@@ -83,7 +82,6 @@ export default function AvatarGuideCard({
   onNavigate,
   tourActive,
   onStopTour,
-  risk,
 }) {
   const [speaking, setSpeaking] = useState(false);
   const isHi = lang === 'hi';
@@ -117,12 +115,12 @@ export default function AvatarGuideCard({
   return (
     <section className={`guide-avatar-card ${tourActive ? 'tour-highlight' : ''}`}>
       <div className="guide-avatar-top">
-        <div style={{ borderRadius: 14, overflow: 'hidden', flexShrink: 0 }}>
-          <SambalMascot size={46} risk={risk} />
+        <div className="guide-3d-badge">
+          <Compass size={22} color="#FFFFFF" />
         </div>
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: '0.7rem', fontWeight: 800, color: '#059669', textTransform: 'uppercase' }}>
-            {isHi ? 'प्रकृति मित्र गाइड' : 'Prakriti Mitra Guide'} · {idx + 1}/{GUIDE_STEPS.length}
+            {isHi ? 'त्वरित गाइड' : 'Quick Walkthrough'} · {idx + 1}/{GUIDE_STEPS.length}
           </div>
           <div style={{ fontWeight: 800, fontSize: '0.92rem' }}>
             {isHi ? step.title_hi : step.title_en}

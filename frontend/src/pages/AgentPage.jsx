@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Bot, Send, ShieldCheck, Volume2 } from 'lucide-react';
 import { askAssistant } from '../api';
-import SambalMascot from '../components/SambalMascot';
 
 const QUICK_QUESTIONS = [
   { en: 'Is it safe to commute now?', hi: 'क्या अभी बाहर सफर करना सुरक्षित है?' },
@@ -19,7 +18,7 @@ export default function AgentPage({ status, lang }) {
     {
       role: 'agent',
       text: isHi
-        ? `नमस्ते! मैं संबल मित्र एजेंट हूँ। ${status?.neighbourhood?.name_hi || 'दिल्ली'} के लाइव मौसम, AQI और बाढ़ डेटा के आधार पर कोई भी सवाल पूछें।`
+        ? `नमस्ते! मैं संबल निर्णय एजेंट हूँ। ${status?.neighbourhood?.name_hi || 'दिल्ली'} के लाइव मौसम, AQI और बाढ़ डेटा के आधार पर कोई भी सवाल पूछें।`
         : `Namaste! I am your Sambal Decision Agent. Ask me anything grounded in live Heat, AQI, and Flood data for ${status?.neighbourhood?.name_en || 'Delhi'}.`,
     },
   ]);
@@ -65,12 +64,11 @@ export default function AgentPage({ status, lang }) {
       <div style={{ display: 'grid', gap: 14 }}>
         <div className="card-head">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div style={{ borderRadius: 14, overflow: 'hidden' }}>
-              <SambalMascot size={46} risk={status.overall_risk} />
+            <div className="guide-3d-badge">
+              <Bot size={22} color="#FFFFFF" />
             </div>
             <div>
-              <div className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Bot size={17} color="#059669" />
+              <div className="card-title">
                 {isHi ? 'संबल निर्णय एजेंट' : 'Sambal Decision Agent'}
               </div>
               <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
@@ -85,7 +83,6 @@ export default function AgentPage({ status, lang }) {
           </span>
         </div>
 
-        {/* Quick Questions */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {QUICK_QUESTIONS.map((q) => (
             <button
@@ -99,7 +96,6 @@ export default function AgentPage({ status, lang }) {
           ))}
         </div>
 
-        {/* Chat Thread */}
         <div className="agent-chat-box">
           {messages.map((m, idx) => (
             <div key={idx} className={`agent-msg ${m.role}`}>

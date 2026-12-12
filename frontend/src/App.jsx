@@ -9,6 +9,7 @@ import {
   Languages,
   Map,
   PhoneCall,
+  ShieldCheck,
   Sparkles,
   Wind,
 } from 'lucide-react';
@@ -27,7 +28,6 @@ import AgentPage from './pages/AgentPage';
 import ResourcesPage from './pages/ResourcesPage';
 import DecisionFlowchart from './components/DecisionFlowchart';
 import RightRail from './components/RightRail';
-import SambalMascot from './components/SambalMascot';
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
@@ -127,10 +127,12 @@ export default function App() {
       {/* Mobile Header */}
       <header className="mobile-header">
         <div className="brand-wrap" onClick={() => setShowSplash(true)}>
-          <SambalMascot size={36} risk={status?.overall_risk} />
+          <div className="brand-3d-emblem" style={{ width: 36, height: 36 }}>
+            <ShieldCheck size={19} color="#FFFFFF" />
+          </div>
           <div>
             <div className="brand-title">संबल · Sambal</div>
-            <div className="brand-sub">{isHi ? 'प्रकृति मित्र' : 'Prakriti Mitra'}</div>
+            <div className="brand-sub">{isHi ? 'आपदा सुरक्षा' : 'Climate Resilience'}</div>
           </div>
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
@@ -158,7 +160,9 @@ export default function App() {
               onClick={() => setShowSplash(true)}
               title="Welcome Screen"
             >
-              <SambalMascot size={42} risk={status?.overall_risk} />
+              <div className="brand-3d-emblem">
+                <ShieldCheck size={22} color="#FFFFFF" />
+              </div>
               <div>
                 <div className="brand-title">संबल · Sambal</div>
                 <div className="brand-sub">

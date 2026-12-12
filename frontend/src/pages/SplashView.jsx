@@ -1,5 +1,4 @@
 import { ArrowRight, Languages, ShieldAlert } from 'lucide-react';
-import SambalMascot from '../components/SambalMascot';
 
 export default function SplashView({
   neighbourhoods,
@@ -14,13 +13,15 @@ export default function SplashView({
   return (
     <div className="splash-screen">
       <div className="splash-card">
-        {/* Left Nature Guardian Visual Panel */}
+        {/* Left 3D Isometric Resilience Artwork */}
         <div className="splash-visual">
-          <div style={{ borderRadius: 34, overflow: 'hidden', boxShadow: '0 22px 46px rgba(0,0,0,0.22)' }}>
-            <SambalMascot size={240} risk="low" />
-          </div>
+          <img
+            src="/images/sambal-hero.jpg"
+            alt="Sambal 3D climate resilience illustration"
+            className="splash-img splash-img-3d"
+          />
           <div className="splash-pill-float">
-            {isHi ? 'प्रकृति मित्र · लाइव ओपन-डेटा चेतावनी' : 'Prakriti Mitra · Live Open-Data Warning'}
+            {isHi ? 'लाइव ओपन-डेटा प्रारंभिक चेतावनी' : 'Live Open-Data Early Warning'}
           </div>
         </div>
 
