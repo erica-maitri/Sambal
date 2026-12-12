@@ -128,15 +128,15 @@ export default function App() {
       {/* Mobile Header */}
       <header className="mobile-header">
         <div className="brand-wrap" onClick={() => setShowSplash(true)}>
-          <div className="brand-3d-emblem" style={{ width: 36, height: 36 }}>
-            <ShieldCheck size={19} color="#FFFFFF" />
+          <div className="brand-3d-emblem" style={{ width: 32, height: 32 }}>
+            <ShieldCheck size={17} color="#FFFFFF" />
           </div>
           <div>
             <div className="brand-title">संबल · Sambal</div>
             <div className="brand-sub">{isHi ? 'आपदा सुरक्षा' : 'Climate Resilience'}</div>
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 6 }}>
+        <div className="mobile-header-actions">
           <button
             type="button"
             className="lang-toggle"
@@ -255,7 +255,7 @@ export default function App() {
 
               <button
                 type="button"
-                className="lang-toggle"
+                className="lang-toggle desktop-only-ctrl"
                 onClick={() => setLang((prev) => (prev === 'en' ? 'hi' : 'en'))}
               >
                 <Languages size={14} color="#2563EB" />
@@ -264,7 +264,7 @@ export default function App() {
 
               <button
                 type="button"
-                className="lang-toggle"
+                className="lang-toggle desktop-only-ctrl"
                 onClick={() => setShowSplash(true)}
                 title="Replay Welcome Intro"
               >
