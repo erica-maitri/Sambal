@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timezone
 import json
+import math
 from pathlib import Path
 import time
 from typing import Any
@@ -65,6 +66,28 @@ def get_neighbourhood(neighbourhood_id: str) -> dict[str, Any] | None:
     return None
 
 
+def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return r * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+
+def find_nearest_neighbourhood(lat: float, lon: float) -> dict[str, Any]:
+    neighbourhoods = load_neighbourhoods()
+    best_nb = min(neighbourhoods, key=lambda n: _haversine_km(lat, lon, n["lat"], n["lon"]))
+    distance_km = round(_haversine_km(lat, lon, best_nb["lat"], best_nb["lon"]), 1)
+    return {
+        "neighbourhood_id": best_nb["id"],
+        "name_en": best_nb["name_en"],
+        "name_hi": best_nb["name_hi"],
+        "distance_km": distance_km,
+        "within_pilot_ncr": distance_km <= 50.0,
+    }
+
+
 def load_helplines() -> dict[str, Any]:
     with HELPLINES_PATH.open("r", encoding="utf-8") as f:
         return json.load(f)
@@ -79,7 +102,7 @@ async def _fetch_open_meteo_feeds(lat: float, lon: float) -> dict[str, Any]:
 
     weather_url = "https://api.open-meteo.com/v1/forecast"
     aq_url = "https://air-quality-api.open-meteo.com/v1/air-quality"
-    flood_url = "https://api.open-meteo.com/v1/flood"
+    flood_url = "https://flood-api.open-meteo.com/v1/flood"
 
     async with httpx.AsyncClient(timeout=4.0) as client:
         weather_req = client.get(
@@ -251,6 +274,16 @@ def _synthesize_guidance(
             "detail_en": f"US AQI is {int(metrics['us_aqi'])} (PM2.5: {metrics['pm25']:.0f} µg/m³). Skip outdoor exercise.",
             "detail_hi": f"AQI {int(metrics['us_aqi'])} है। बाहर दौड़ने या व्यायाम करने से बचें।",
         })
+    elif aqi_lvl == "moderate":
+        actions.append({
+            "id": "mask-sensitive",
+            "icon": "shield",
+            "priority": "normal",
+            "title_en": "Sensitive groups: mask up on busy roads",
+            "title_hi": "भीड़भाड़ वाली सड़कों पर मास्क का उपयोग करें",
+            "detail_en": f"Moderate air (US AQI {int(metrics['us_aqi'])}). Children & asthma patients should limit roadside exposure.",
+            "detail_hi": f"मध्यम वायु गुणवत्ता (AQI {int(metrics['us_aqi'])})। बच्चे और अस्थमा रोगी मुख्य सड़कों से बचें।",
+        })
 
     if RISK_ORDER[flood_lvl] >= 2:
         actions.append({
@@ -278,10 +311,20 @@ def _synthesize_guidance(
             "id": "hydrate-basic",
             "icon": "droplets",
             "priority": "normal",
-            "title_en": "Carry water & light cotton clothing",
-            "title_hi": "पानी और हल्के सूती कपड़े पहनें",
-            "detail_en": "Stay hydrated during afternoon commutes.",
-            "detail_hi": "दोपहर के सफर में पर्याप्त पानी पिएं।",
+            "title_en": "Carry water & dress for local conditions",
+            "title_hi": "पानी साथ रखें और मौसम के अनुसार कपड़े पहनें",
+            "detail_en": "Check local neighbourhood pins on the Map before commuting.",
+            "detail_hi": "निकलने से पहले मैप पर स्थानीय लोगों की रिपोर्ट देखें।",
+        })
+    if len(actions) < 3:
+        actions.append({
+            "id": "check-neighbours",
+            "icon": "shield",
+            "priority": "normal",
+            "title_en": "Check on elderly neighbours & outdoor workers",
+            "title_hi": "बुजुर्गों और बाहरी कामगारों का हाल पूछें",
+            "detail_en": "Use the Map tab to report hazards or offer drinking water and shade.",
+            "detail_hi": "मैप टैब से समस्या रिपोर्ट करें या पानी व छाया की मदद साझा करें।",
         })
 
     # Plain-language 1–2 sentence headline summary
@@ -293,6 +336,9 @@ def _synthesize_guidance(
     if RISK_ORDER[aqi_lvl] >= 2:
         summary_parts_en.append(f"unhealthy air (AQI {int(metrics['us_aqi'])})")
         summary_parts_hi.append(f"खराब हवा (AQI {int(metrics['us_aqi'])})")
+    elif aqi_lvl == "moderate":
+        summary_parts_en.append(f"moderate air pollution (AQI {int(metrics['us_aqi'])})")
+        summary_parts_hi.append(f"मध्यम वायु प्रदूषण (AQI {int(metrics['us_aqi'])})")
     if RISK_ORDER[flood_lvl] >= 2:
         summary_parts_en.append(f"waterlogging/flood risk ({metrics['precip_mm']:.1f} mm rain)")
         summary_parts_hi.append(f"जलभराव/बाढ़ का खतरा ({metrics['precip_mm']:.1f} mm बारिश)")

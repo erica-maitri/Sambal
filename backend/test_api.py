@@ -14,6 +14,10 @@ def run_tests() -> None:
     nbs = nbs_res.json()["neighbourhoods"]
     assert len(nbs) == 5
 
+    nearest = client.get("/api/neighbourhoods/nearest?lat=28.65&lon=77.30")
+    assert nearest.status_code == 200
+    assert nearest.json()["neighbourhood_id"] == "anand-vihar"
+
     for nb in nbs:
         for scenario in ("live", "heatwave", "monsoon_flood", "severe_smog"):
             st = client.get(f"/api/neighbourhood/{nb['id']}/status?scenario={scenario}")
@@ -35,11 +39,17 @@ def run_tests() -> None:
 
     created = client.post(
         "/api/reports",
-        json={"neighbourhood_id": "ito", "category": "waterlogging", "note": "Test puddle at ITO"},
+        json={
+            "neighbourhood_id": "ito",
+            "report_type": "offer_help",
+            "category": "drinking_water_available",
+            "note": "Water stall open near ITO",
+        },
     )
     assert created.status_code == 201
     report = created.json()["report"]
     assert report["verified"] is False
+    assert report["report_type"] == "offer_help"
 
     verified = client.patch(f"/api/reports/{report['id']}/verify")
     assert verified.status_code == 200

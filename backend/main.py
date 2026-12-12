@@ -12,6 +12,7 @@ from risk_engine import (
     answer_assistant_question,
     build_neighbourhood_status,
     build_playbook,
+    find_nearest_neighbourhood,
     get_neighbourhood,
     load_helplines,
     load_neighbourhoods,
@@ -41,12 +42,16 @@ class AssistantRequest(BaseModel):
 
 class ReportCreate(BaseModel):
     neighbourhood_id: str
+    report_type: Literal["incident", "request_help", "offer_help"] = "incident"
     category: Literal[
         "waterlogging",
         "blocked_road",
         "heat_relief_need",
         "fallen_tree",
         "air_smoke",
+        "drinking_water_available",
+        "shade_shelter_offer",
+        "medical_aid_need",
     ]
     note: str = Field(..., min_length=3, max_length=240)
     lat: float | None = None
@@ -57,6 +62,7 @@ COMMUNITY_REPORTS: list[dict] = [
     {
         "id": "rep-ito-1",
         "neighbourhood_id": "ito",
+        "report_type": "incident",
         "category": "waterlogging",
         "note": "Ankle-deep water near Minto Bridge approach lane; traffic slowing.",
         "lat": 28.6328,
@@ -65,8 +71,20 @@ COMMUNITY_REPORTS: list[dict] = [
         "created_at": "18 mins ago",
     },
     {
+        "id": "rep-ito-2",
+        "neighbourhood_id": "ito",
+        "report_type": "offer_help",
+        "category": "drinking_water_available",
+        "note": "Shaded drinking water & ORS stall open near Tilak Marg bus shelter.",
+        "lat": 28.6368,
+        "lon": 77.2225,
+        "verified": False,
+        "created_at": "12 mins ago",
+    },
+    {
         "id": "rep-anand-1",
         "neighbourhood_id": "anand-vihar",
+        "report_type": "incident",
         "category": "air_smoke",
         "note": "Heavy roadside dust and bus exhaust haze outside ISBT gate.",
         "lat": 28.6494,
@@ -77,6 +95,7 @@ COMMUNITY_REPORTS: list[dict] = [
     {
         "id": "rep-dwarka-1",
         "neighbourhood_id": "dwarka",
+        "report_type": "request_help",
         "category": "heat_relief_need",
         "note": "Drinking water kiosk empty near Sector 10 metro bus stop.",
         "lat": 28.5845,
@@ -87,6 +106,7 @@ COMMUNITY_REPORTS: list[dict] = [
     {
         "id": "rep-okhla-1",
         "neighbourhood_id": "okhla",
+        "report_type": "incident",
         "category": "blocked_road",
         "note": "Drain overflow slowing one lane on Okhla Estate Marg.",
         "lat": 28.5290,
@@ -118,6 +138,14 @@ async def list_neighbourhoods() -> dict:
         for n in load_neighbourhoods()
     ]
     return {"neighbourhoods": items}
+
+
+@app.get("/api/neighbourhoods/nearest")
+async def nearest_neighbourhood(
+    lat: float = Query(..., ge=-90, le=90),
+    lon: float = Query(..., ge=-180, le=180),
+) -> dict:
+    return find_nearest_neighbourhood(lat, lon)
 
 
 @app.get("/api/neighbourhood/{neighbourhood_id}/status")
@@ -178,6 +206,7 @@ async def create_report(payload: ReportCreate) -> dict:
     new_report = {
         "id": f"rep-{uuid.uuid4().hex[:6]}",
         "neighbourhood_id": payload.neighbourhood_id,
+        "report_type": payload.report_type,
         "category": payload.category,
         "note": payload.note.strip(),
         "lat": round(lat, 5),
