@@ -1,7 +1,16 @@
 import { Flame, ShieldCheck, Waves, Wind } from 'lucide-react';
 import AvatarGuideCard from './AvatarGuideCard';
 
-export default function RightRail({ status, reports, currentPage, lang, onNavigate }) {
+export default function RightRail({
+  status,
+  reports,
+  currentPage,
+  lang,
+  onNavigate,
+  onOpenTimeline,
+  tourActive,
+  onStopTour,
+}) {
   const isHi = lang === 'hi';
   if (!status) return null;
 
@@ -27,13 +36,16 @@ export default function RightRail({ status, reports, currentPage, lang, onNaviga
 
   return (
     <aside className="right-rail">
-      {/* 1. Area Readiness Donut Widget (Lingora "Daily Goal" Style) */}
+      {/* 1. Area Readiness Donut Widget */}
       <section className="rail-card">
         <div className="card-head">
           <div style={{ fontWeight: 800, fontSize: '0.96rem' }}>
             {isHi ? 'क्षेत्र सुरक्षा सूचकांक' : 'Area Safety Index'}
           </div>
-          <span className={`risk-badge badge-${status.overall_risk}`} style={{ padding: '4px 10px', fontSize: '0.68rem' }}>
+          <span
+            className={`risk-badge badge-${status.overall_risk}`}
+            style={{ padding: '4px 10px', fontSize: '0.68rem' }}
+          >
             {status.overall_risk}
           </span>
         </div>
@@ -92,10 +104,17 @@ export default function RightRail({ status, reports, currentPage, lang, onNaviga
         </div>
       </section>
 
-      {/* 2. Interactive Sambal Mitra Avatar Guide */}
-      <AvatarGuideCard currentPage={currentPage} lang={lang} onNavigate={onNavigate} />
+      {/* 2. Interactive Prakriti Mitra Avatar Guide */}
+      <AvatarGuideCard
+        currentPage={currentPage}
+        lang={lang}
+        onNavigate={onNavigate}
+        tourActive={tourActive}
+        onStopTour={onStopTour}
+        risk={status.overall_risk}
+      />
 
-      {/* 3. Live Neighbourhood Pins Feed (Lingora "Leaderboard" Style) */}
+      {/* 3. Live Neighbourhood Pins Feed */}
       <section className="rail-card">
         <div className="card-head">
           <div style={{ fontWeight: 800, fontSize: '0.95rem' }}>
@@ -105,7 +124,7 @@ export default function RightRail({ status, reports, currentPage, lang, onNaviga
             type="button"
             className="quick-chip"
             style={{ padding: '2px 9px', fontSize: '0.74rem' }}
-            onClick={() => onNavigate('map')}
+            onClick={onOpenTimeline}
           >
             {isHi ? 'सभी देखें' : 'See All'}
           </button>

@@ -56,13 +56,18 @@ export default function MapPage({
   lang,
   onReportsChanged,
   onSelectNeighbourhood,
+  initialSubTab = 'map',
 }) {
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const layerGroupRef = useRef(null);
   const tileLayerRef = useRef(null);
 
-  const [subTab, setSubTab] = useState('map');
+  const [subTab, setSubTab] = useState(initialSubTab);
+
+  useEffect(() => {
+    if (initialSubTab) setSubTab(initialSubTab);
+  }, [initialSubTab]);
   const [tileMode, setTileMode] = useState('street');
   const [reportType, setReportType] = useState('incident');
   const [category, setCategory] = useState('waterlogging');

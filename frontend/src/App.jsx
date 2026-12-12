@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Bell,
+  Bot,
+  Compass,
   Flame,
   GitBranch,
   Home,
@@ -21,6 +23,7 @@ import SplashView from './pages/SplashView';
 import HomePage from './pages/HomePage';
 import MapPage from './pages/MapPage';
 import AlertsPage from './pages/AlertsPage';
+import AgentPage from './pages/AgentPage';
 import ResourcesPage from './pages/ResourcesPage';
 import DecisionFlowchart from './components/DecisionFlowchart';
 import RightRail from './components/RightRail';
@@ -29,6 +32,9 @@ import SambalMascot from './components/SambalMascot';
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [page, setPage] = useState('home');
+  const [mapInitialTab, setMapInitialTab] = useState('map');
+  const [tourActive, setTourActive] = useState(false);
+
   const [lang, setLang] = useState('en');
   const [neighbourhoodId, setNeighbourhoodId] = useState('ito');
   const [scenario, setScenario] = useState('live');
@@ -77,6 +83,21 @@ export default function App() {
     setReports(res.reports || []);
   };
 
+  const navigateTo = (targetPage) => {
+    if (targetPage === 'map') setMapInitialTab('map');
+    setPage(targetPage);
+  };
+
+  const openTimeline = () => {
+    setMapInitialTab('timeline');
+    setPage('map');
+  };
+
+  const startGuidedTour = () => {
+    setTourActive(true);
+    setPage('home');
+  };
+
   const isHi = lang === 'hi';
 
   if (showSplash) {
@@ -96,40 +117,46 @@ export default function App() {
     { id: 'home', en: 'Overview', hi: 'मुख्य पृष्ठ', icon: <Home size={17} /> },
     { id: 'map', en: 'Live Map', hi: 'लाइव मैप', icon: <Map size={17} /> },
     { id: 'alerts', en: 'Playbook', hi: 'सुरक्षा गाइड', icon: <Bell size={17} /> },
-    { id: 'flow', en: 'Data Flow', hi: 'डेटा प्रवाह', icon: <GitBranch size={17} /> },
+    { id: 'agent', en: 'Sambal Agent', hi: 'संबल एजेंट', icon: <Bot size={17} /> },
+    { id: 'flow', en: 'Data Flow', hi: 'डेटा फ़्लो', icon: <GitBranch size={17} /> },
     { id: 'resources', en: 'Help & Kit', hi: 'मदद व किट', icon: <PhoneCall size={17} /> },
   ];
 
   return (
     <>
-      {/* Mobile Header (hidden on desktop) */}
+      {/* Mobile Header */}
       <header className="mobile-header">
         <div className="brand-wrap" onClick={() => setShowSplash(true)}>
           <SambalMascot size={36} risk={status?.overall_risk} />
           <div>
             <div className="brand-title">संबल · Sambal</div>
-            <div className="brand-sub">{isHi ? 'पड़ोस सुरक्षा' : 'Climate Response'}</div>
+            <div className="brand-sub">{isHi ? 'प्रकृति मित्र' : 'Prakriti Mitra'}</div>
           </div>
         </div>
-        <button
-          type="button"
-          className="lang-toggle"
-          onClick={() => setLang((prev) => (prev === 'en' ? 'hi' : 'en'))}
-        >
-          <Languages size={14} color="#2563EB" />
-          EN / हिं
-        </button>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <button type="button" className="lang-toggle" onClick={startGuidedTour}>
+            <Compass size={14} color="#059669" />
+            {isHi ? 'टूर' : 'Tour'}
+          </button>
+          <button
+            type="button"
+            className="lang-toggle"
+            onClick={() => setLang((prev) => (prev === 'en' ? 'hi' : 'en'))}
+          >
+            <Languages size={14} color="#2563EB" />
+            EN/हिं
+          </button>
+        </div>
       </header>
 
-      {/* Full-Screen 3-Pane Workspace (Lingora Style) */}
+      {/* Full-Screen 3-Pane Workspace */}
       <div className="workspace-shell">
-        {/* Left Sidebar Navigation */}
         <aside className="left-sidebar">
           <div style={{ display: 'grid', gap: 18 }}>
             <div
               className="brand-wrap"
               onClick={() => setShowSplash(true)}
-              title="Replay Welcome Screen"
+              title="Welcome Screen"
             >
               <SambalMascot size={42} risk={status?.overall_risk} />
               <div>
@@ -146,7 +173,7 @@ export default function App() {
                   key={item.id}
                   type="button"
                   className={`side-nav-btn ${page === item.id ? 'active' : ''}`}
-                  onClick={() => setPage(item.id)}
+                  onClick={() => navigateTo(item.id)}
                 >
                   {item.icon}
                   <span>{isHi ? item.hi : item.en}</span>
@@ -156,27 +183,33 @@ export default function App() {
           </div>
 
           <div className="sidebar-promo">
-            <div style={{ fontWeight: 800, fontSize: '0.84rem', color: '#0F2147' }}>
-              {isHi ? 'प्रारंभिक परिचय देखें' : 'Sambal Guided Tour'}
+            <div style={{ fontWeight: 800, fontSize: '0.84rem', color: '#065F46' }}>
+              {isHi ? 'संबल गाइडेड टूर' : 'Sambal Guided Tour'}
             </div>
             <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
               {isHi
-                ? 'ओपन डेटा से सुरक्षा कदम तक पूरा अनुभव देखें।'
-                : 'Replay splash intro or follow Sambal Mitra on the right.'}
+                ? 'हर फीचर को एक-एक करके प्रकृति मित्र के साथ समझें।'
+                : 'Walk step-by-step through all 6 features with Prakriti Mitra.'}
             </p>
             <button
               type="button"
               className="big-btn"
-              style={{ minHeight: 38, fontSize: '0.8rem', borderRadius: 10 }}
-              onClick={() => setShowSplash(true)}
+              style={{ minHeight: 38, fontSize: '0.8rem', borderRadius: 10, background: '#059669' }}
+              onClick={startGuidedTour}
             >
-              <Sparkles size={14} />
-              {isHi ? 'स्वागत स्क्रीन' : 'Welcome Screen'}
+              <Compass size={14} />
+              {tourActive
+                ? isHi
+                  ? 'टूर सक्रिय है'
+                  : 'Tour Active (6 Steps)'
+                : isHi
+                ? 'टूर शुरू करें'
+                : 'Start Guided Tour'}
             </button>
           </div>
         </aside>
 
-        {/* Center Fluid Main Workspace */}
+        {/* Center Main Workspace */}
         <main className="center-column">
           <div className="center-topbar">
             <div className="controls-row">
@@ -213,6 +246,15 @@ export default function App() {
                 <Languages size={14} color="#2563EB" />
                 EN / हिं
               </button>
+
+              <button
+                type="button"
+                className="lang-toggle"
+                onClick={() => setShowSplash(true)}
+                title="Replay Welcome Intro"
+              >
+                <Sparkles size={14} color="#0D9488" />
+              </button>
             </div>
 
             {status && (
@@ -228,6 +270,20 @@ export default function App() {
               </div>
             )}
           </div>
+
+          {tourActive && (
+            <div className="tour-banner">
+              <span>
+                <strong>{isHi ? 'गाइडेड टूर मोड:' : 'Guided Tour Mode:'}</strong>{' '}
+                {isHi
+                  ? 'दाईं ओर प्रकृति मित्र कार्ड में "अगला" दबाकर सभी 6 फीचर्स देखें।'
+                  : 'Use the highlighted Prakriti Mitra card on the right to step through all 6 features.'}
+              </span>
+              <button type="button" className="quick-chip" onClick={() => setTourActive(false)}>
+                {isHi ? 'टूर बंद करें' : 'End Tour'}
+              </button>
+            </div>
+          )}
 
           {error && (
             <div className="card" style={{ borderColor: '#FCA5A5', background: '#FEF2F2' }}>
@@ -248,7 +304,7 @@ export default function App() {
                   neighbourhoodId={neighbourhoodId}
                   onSelectNeighbourhood={setNeighbourhoodId}
                   lang={lang}
-                  onNavigate={setPage}
+                  onNavigate={navigateTo}
                 />
               )}
               {page === 'map' && (
@@ -258,11 +314,13 @@ export default function App() {
                   lang={lang}
                   onReportsChanged={refreshReports}
                   onSelectNeighbourhood={setNeighbourhoodId}
+                  initialSubTab={mapInitialTab}
                 />
               )}
               {page === 'alerts' && (
                 <AlertsPage playbookData={playbookData} status={status} lang={lang} />
               )}
+              {page === 'agent' && <AgentPage status={status} lang={lang} />}
               {page === 'flow' && <DecisionFlowchart status={status} lang={lang} />}
               {page === 'resources' && (
                 <ResourcesPage resourcesData={resourcesData} lang={lang} />
@@ -271,27 +329,29 @@ export default function App() {
           )}
         </main>
 
-        {/* Right Companion Rail (Safety Ring + Avatar Guide + Community Feed) */}
         <RightRail
           status={status}
           reports={reports}
           currentPage={page}
           lang={lang}
-          onNavigate={setPage}
+          onNavigate={navigateTo}
+          onOpenTimeline={openTimeline}
+          tourActive={tourActive}
+          onStopTour={() => setTourActive(false)}
         />
       </div>
 
       {/* Mobile Bottom Nav */}
-      <nav className="bottom-nav" aria-label="Mobile navigation">
+      <nav className="bottom-nav" style={{ gridTemplateColumns: 'repeat(6, 1fr)' }} aria-label="Mobile navigation">
         {navItems.map((item) => (
           <button
             key={item.id}
             type="button"
             className={`nav-btn ${page === item.id ? 'active' : ''}`}
-            onClick={() => setPage(item.id)}
+            onClick={() => navigateTo(item.id)}
           >
             {item.icon}
-            <span>{isHi ? item.hi : item.en}</span>
+            <span>{isHi ? item.hi.split(' ')[0] : item.en.split(' ')[0]}</span>
           </button>
         ))}
       </nav>

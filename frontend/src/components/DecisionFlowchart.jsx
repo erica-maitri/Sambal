@@ -1,101 +1,128 @@
-import { ArrowRight, Cpu, Database, ShieldCheck, Users } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowRight,
+  Bell,
+  Cpu,
+  Database,
+  GitBranch,
+  MapPin,
+  MessageSquareText,
+  ShieldCheck,
+} from 'lucide-react';
 
 export default function DecisionFlowchart({ status, lang }) {
   const isHi = lang === 'hi';
   if (!status) return null;
 
+  const isLive = status.data_completeness === 'live';
   const topAction = status.actions?.[0]
     ? isHi
       ? status.actions[0].title_hi
       : status.actions[0].title_en
     : '';
 
-  const steps = [
-    {
-      num: '1',
-      icon: <Database size={18} color="#2563EB" />,
-      title: isHi ? 'लाइव ओपन डेटा' : 'Open Data Feeds',
-      metric:
-        status.data_completeness === 'live'
-          ? isHi
-            ? '3/3 फीड लाइव'
-            : '3/3 Feeds Live'
-          : status.data_completeness.toUpperCase(),
-      sub: isHi
-        ? 'Open-Meteo गर्मी, CAMS वायु व GloFAS नदी डेटा'
-        : 'Open-Meteo Weather, CAMS Air & GloFAS Flood',
-    },
-    {
-      num: '2',
-      icon: <Cpu size={18} color="#0D9488" />,
-      title: isHi ? 'पारदर्शी सीमा नियम' : 'Threshold Engine',
-      metric: `${status.hazards.heat.value}°C · AQI ${status.hazards.aqi.value}`,
-      sub: isHi
-        ? `${status.neighbourhood.drainage_sensitivity} जल निकासी संवेदनशीलता के साथ मिलान`
-        : `Fused with ${status.neighbourhood.drainage_sensitivity} drainage sensitivity`,
-    },
-    {
-      num: '3',
-      icon: <ShieldCheck size={18} color="#D97706" />,
-      title: isHi ? 'वर्तमान जोखिम स्तर' : 'Area Risk Level',
-      metric: status.overall_risk.toUpperCase(),
-      sub: topAction,
-      highlight: true,
-    },
-    {
-      num: '4',
-      icon: <Users size={18} color="#10B981" />,
-      title: isHi ? 'समुदाय व हेल्पलाइन' : 'Action & Aid',
-      metric: '1077 · 112 · Map',
-      sub: isHi
-        ? 'असत्यापित जन पिन, WhatsApp शेयर और त्वरित कॉल'
-        : 'Citizen pins (UNVERIFIED), WhatsApp share & 1-tap SOS',
-    },
-  ];
-
   return (
-    <div className="card">
-      <div className="card-head">
-        <div className="card-title">
-          {isHi
-            ? 'संबल निर्णय प्रवाह (चेतावनी से कार्रवाई तक)'
-            : 'Visual Decision Flow: Open Data → Action'}
-        </div>
-        <span className="feed-badge">{isHi ? 'पारदर्शी नियम' : 'Transparent Logic'}</span>
-      </div>
-
-      <div className="flow-diagram">
-        {steps.map((s) => (
-          <div key={s.num} className={`flow-node ${s.highlight ? 'highlight' : ''}`}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span className="flow-step-num">{s.num}</span>
-              {s.icon}
+    <div style={{ display: 'grid', gap: 18 }}>
+      <section className="card">
+        <div className="card-head">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <GitBranch size={18} color="#2563EB" />
+            <div className="card-title">
+              {isHi
+                ? 'संबल लाइव डेटा फ़्लोचार्ट (Open Data → Action)'
+                : 'Sambal Live Data Flowchart (Open Data → Action)'}
             </div>
-            <div style={{ fontWeight: 800, fontSize: '0.95rem' }}>{s.title}</div>
-            <div style={{ fontWeight: 800, fontSize: '0.88rem', color: 'var(--royal-blue)' }}>
-              {s.metric}
-            </div>
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{s.sub}</div>
           </div>
-        ))}
-      </div>
+          <span className="feed-badge">{status.neighbourhood.name_en}</span>
+        </div>
 
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          fontSize: '0.8rem',
-          color: 'var(--text-muted)',
-        }}
-      >
-        <ArrowRight size={15} color="#2563EB" />
-        <span>
-          {isHi
-            ? 'कोई ब्लैक-बॉक्स भविष्यवाणी नहीं: हर अलर्ट सत्यापन योग्य सीमा और स्थानीय संदर्भ पर आधारित है।'
-            : 'No black-box predictions: every warning traces directly to open sensor thresholds and local area rules.'}
-        </span>
-      </div>
+        {/* Visual Connected Flowchart */}
+        <div className="flowchart-canvas">
+          {/* Row 1: 3 Open Data Inputs */}
+          <div className="fc-row-3">
+            <div className="fc-box fc-input">
+              <Database size={16} color="#F59E0B" />
+              <strong>{isHi ? 'Open-Meteo मौसम' : 'Open-Meteo Weather'}</strong>
+              <span>{status.hazards.heat.value}°C · {status.hazards.heat.data_status}</span>
+            </div>
+            <div className="fc-box fc-input">
+              <Database size={16} color="#2563EB" />
+              <strong>{isHi ? 'CAMS वायु गुणवत्ता' : 'CAMS Air Quality'}</strong>
+              <span>AQI {status.hazards.aqi.value} · {status.hazards.aqi.data_status}</span>
+            </div>
+            <div className="fc-box fc-input">
+              <Database size={16} color="#0D9488" />
+              <strong>{isHi ? 'GloFAS बाढ़ व नदी' : 'GloFAS Flood API'}</strong>
+              <span>{status.hazards.flood.value} mm · {status.hazards.flood.data_status}</span>
+            </div>
+          </div>
+
+          <div className="fc-connector-down">
+            <ArrowDown size={20} color="#2563EB" />
+            <span>{isHi ? 'FastAPI समानांतर संग्रहण' : 'Parallel Async Fetch'}</span>
+          </div>
+
+          {/* Row 2: Decision Branch + Threshold Engine */}
+          <div className="fc-row-branch">
+            <div className={`fc-box ${isLive ? 'fc-ok' : 'fc-warn'}`}>
+              <strong>{isHi ? 'डेटा पूर्णता जांच' : 'Feed Completeness Gate'}</strong>
+              <span>
+                {isLive
+                  ? isHi
+                    ? '✓ सभी 3 फीड लाइव हैं'
+                    : '✓ All 3 Feeds Live'
+                  : `${status.data_completeness.toUpperCase()} (${isHi ? 'पारदर्शी टैग' : 'Tagged Honestly'})`}
+              </span>
+            </div>
+
+            <ArrowRight size={20} color="#2563EB" className="fc-arrow-h" />
+
+            <div className="fc-box fc-process">
+              <Cpu size={16} color="#2563EB" />
+              <strong>{isHi ? 'थ्रेशोल्ड फ़्यूज़न इंजन' : 'Threshold Fusion Engine'}</strong>
+              <span>
+                {isHi
+                  ? `${status.neighbourhood.drainage_sensitivity} जल निकासी संवेदनशीलता के साथ`
+                  : `Fuses Heat + AQI + Flood + ${status.neighbourhood.drainage_sensitivity} drainage`}
+              </span>
+            </div>
+
+            <ArrowRight size={20} color="#2563EB" className="fc-arrow-h" />
+
+            <div className="fc-box fc-result">
+              <ShieldCheck size={16} color="#0D9488" />
+              <strong>
+                {isHi ? 'क्षेत्र जोखिम:' : 'Area Risk:'} {status.overall_risk.toUpperCase()}
+              </strong>
+              <span>{topAction}</span>
+            </div>
+          </div>
+
+          <div className="fc-connector-down">
+            <ArrowDown size={20} color="#0D9488" />
+            <span>{isHi ? 'नागरिक आउटपुट चैनल' : 'Citizen Action Outputs'}</span>
+          </div>
+
+          {/* Row 3: 3 Citizen Outputs */}
+          <div className="fc-row-3">
+            <div className="fc-box fc-output">
+              <Bell size={16} color="#059669" />
+              <strong>{isHi ? 'कार्रवाई व ऑडियो' : 'Actions & Listen TTS'}</strong>
+              <span>{status.actions.length} {isHi ? 'सरल कदम (EN/HI)' : 'Bilingual Steps'}</span>
+            </div>
+            <div className="fc-box fc-output">
+              <MapPin size={16} color="#7C3AED" />
+              <strong>{isHi ? '2D समुदाय मैप' : '2D Community Map'}</strong>
+              <span>{isHi ? 'असत्यापित जन पिन + GPS' : 'UNVERIFIED Pins + GPS'}</span>
+            </div>
+            <div className="fc-box fc-output">
+              <MessageSquareText size={16} color="#D97706" />
+              <strong>{isHi ? 'एजेंट व 160-अक्षर SMS' : 'Agent & 160-Char SMS'}</strong>
+              <span>{isHi ? 'व्हाट्सएप शेयर व हेल्पलाइन' : 'WhatsApp Share & 1077/112'}</span>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

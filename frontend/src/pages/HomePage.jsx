@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   ArrowRight,
   Bell,
+  Bot,
   Check,
   Copy,
   MapPin,
@@ -218,16 +219,16 @@ export default function HomePage({
             </div>
           </button>
 
-          <button type="button" className="skill-tile skill-coral" onClick={() => onNavigate('map')}>
+          <button type="button" className="skill-tile skill-coral" onClick={() => onNavigate('agent')}>
             <div className="skill-icon-box" style={{ background: '#E11D48' }}>
-              <Bell size={19} />
+              <Bot size={19} />
             </div>
             <div>
               <div style={{ fontWeight: 800, fontSize: '0.9rem' }}>
-                {isHi ? 'मदद / रिपोर्ट' : 'Report / Aid'}
+                {isHi ? 'संबल एजेंट' : 'Sambal Agent'}
               </div>
               <div style={{ fontSize: '0.74rem', color: '#9F1239' }}>
-                {isHi ? 'समुदाय पिन' : 'Community Pins'}
+                {isHi ? 'सवाल पूछें' : 'Ask Live Q&A'}
               </div>
             </div>
           </button>
