@@ -44,6 +44,7 @@ export default function HomePage({
   neighbourhoodId,
   onSelectNeighbourhood,
   lang,
+  userName,
   onNavigate,
 }) {
   const [chartMetric, setChartMetric] = useState('aqi');
@@ -207,7 +208,9 @@ export default function HomePage({
           </div>
 
           <h1 className="mascot-hero-heading">
-            {isHi ? 'नमस्ते, दिल्ली नागरिक! 👋' : 'Namaste, Citizen! 👋'}
+            {isHi
+              ? `नमस्ते, ${userName || 'दिल्ली नागरिक'}! 👋`
+              : `Namaste, ${userName || 'Citizen'}! 👋`}
           </h1>
           <p className="mascot-hero-text">{summary}</p>
 

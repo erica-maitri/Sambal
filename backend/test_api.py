@@ -1,6 +1,8 @@
+import uuid
+
 from fastapi.testclient import TestClient
 
-from main import app
+from main import USERS_PATH, _load_users, _save_users, app
 
 client = TestClient(app)
 
@@ -8,6 +10,58 @@ client = TestClient(app)
 def run_tests() -> None:
     health = client.get("/api/health")
     assert health.status_code == 200
+
+    # Auth tests: demo login, register, duplicate check, /me, logout
+    demo_login = client.post(
+        "/api/auth/login",
+        json={"identifier": "citizen@sambal.in", "password": "sambal123"},
+    )
+    assert demo_login.status_code == 200
+    assert demo_login.json()["user"]["identifier"] == "citizen@sambal.in"
+
+    bad_login = client.post(
+        "/api/auth/login",
+        json={"identifier": "citizen@sambal.in", "password": "wrongpassword"},
+    )
+    assert bad_login.status_code == 401
+
+    test_email = f"test-{uuid.uuid4().hex[:6]}@sambal.in"
+    reg = client.post(
+        "/api/auth/register",
+        json={
+            "full_name": "Priya Verma",
+            "identifier": test_email,
+            "password": "password123",
+            "role": "volunteer",
+            "neighbourhood_id": "okhla",
+        },
+    )
+    assert reg.status_code == 201
+    token = reg.json()["token"]
+    assert reg.json()["user"]["neighbourhood_id"] == "okhla"
+
+    dup = client.post(
+        "/api/auth/register",
+        json={
+            "full_name": "Priya Verma",
+            "identifier": test_email,
+            "password": "password123",
+            "role": "volunteer",
+            "neighbourhood_id": "okhla",
+        },
+    )
+    assert dup.status_code == 409
+
+    me = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert me.status_code == 200
+    assert me.json()["user"]["full_name"] == "Priya Verma"
+
+    out = client.post("/api/auth/logout", headers={"Authorization": f"Bearer {token}"})
+    assert out.status_code == 200
+
+    # Clean test user out of users.json so seed stays pristine
+    if USERS_PATH.exists():
+        _save_users([u for u in _load_users() if u["identifier"] != test_email])
 
     nbs_res = client.get("/api/neighbourhoods")
     assert nbs_res.status_code == 200

@@ -8,10 +8,12 @@ import {
   GitBranch,
   Home,
   Languages,
+  LogOut,
   Map,
   PhoneCall,
   ShieldCheck,
   Sparkles,
+  UserCheck,
   Wind,
 } from 'lucide-react';
 import {
@@ -20,7 +22,9 @@ import {
   fetchReports,
   fetchResources,
   fetchStatus,
+  logoutUser,
 } from './api';
+import AuthView from './pages/AuthView';
 import SplashView from './pages/SplashView';
 import HomePage from './pages/HomePage';
 import MapPage from './pages/MapPage';
@@ -30,14 +34,26 @@ import ResourcesPage from './pages/ResourcesPage';
 import DecisionFlowchart from './components/DecisionFlowchart';
 import RightRail from './components/RightRail';
 
+function loadSavedAuth() {
+  try {
+    const raw = localStorage.getItem('sambal_auth');
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
+  const [authSession, setAuthSession] = useState(() => loadSavedAuth());
   const [showSplash, setShowSplash] = useState(true);
   const [page, setPage] = useState('home');
   const [mapInitialTab, setMapInitialTab] = useState('map');
   const [tourActive, setTourActive] = useState(false);
 
   const [lang, setLang] = useState('en');
-  const [neighbourhoodId, setNeighbourhoodId] = useState('ito');
+  const [neighbourhoodId, setNeighbourhoodId] = useState(
+    () => loadSavedAuth()?.user?.neighbourhood_id || 'ito'
+  );
   const [scenario, setScenario] = useState('live');
 
   const [neighbourhoods, setNeighbourhoods] = useState([]);
@@ -101,6 +117,57 @@ export default function App() {
 
   const isHi = lang === 'hi';
 
+  const handleAuthenticated = (sessionPayload) => {
+    setAuthSession(sessionPayload);
+    try {
+      localStorage.setItem('sambal_auth', JSON.stringify(sessionPayload));
+    } catch {
+      // Ignore storage quota errors
+    }
+    setShowSplash(true);
+  };
+
+  const handleContinueGuest = () => {
+    const guestSession = {
+      guest: true,
+      token: null,
+      user: {
+        full_name: isHi ? 'अतिथि नागरिक' : 'Guest Citizen',
+        role: 'guest',
+        neighbourhood_id: neighbourhoodId,
+      },
+    };
+    handleAuthenticated(guestSession);
+  };
+
+  const handleSignOut = async () => {
+    if (authSession?.token) {
+      await logoutUser(authSession.token);
+    }
+    try {
+      localStorage.removeItem('sambal_auth');
+    } catch {
+      // Ignore storage errors
+    }
+    setAuthSession(null);
+    setShowSplash(true);
+    setPage('home');
+  };
+
+  if (!authSession) {
+    return (
+      <AuthView
+        neighbourhoods={neighbourhoods}
+        neighbourhoodId={neighbourhoodId}
+        onSelectNeighbourhood={setNeighbourhoodId}
+        lang={lang}
+        onToggleLang={() => setLang((prev) => (prev === 'en' ? 'hi' : 'en'))}
+        onAuthenticated={handleAuthenticated}
+        onContinueGuest={handleContinueGuest}
+      />
+    );
+  }
+
   if (showSplash) {
     return (
       <SplashView
@@ -109,6 +176,8 @@ export default function App() {
         onSelectNeighbourhood={setNeighbourhoodId}
         lang={lang}
         onToggleLang={() => setLang((prev) => (prev === 'en' ? 'hi' : 'en'))}
+        user={authSession.user}
+        onSignOut={handleSignOut}
         onEnter={() => setShowSplash(false)}
       />
     );
@@ -158,6 +227,16 @@ export default function App() {
           >
             <Languages size={14} color="#2563EB" />
             EN/हिं
+          </button>
+          <button
+            type="button"
+            className="lang-toggle"
+            onClick={handleSignOut}
+            title={isHi ? 'साइन आउट / लॉगिन पृष्ठ' : 'Sign Out / Switch Account'}
+            aria-label="Sign Out"
+            style={{ padding: '0 8px' }}
+          >
+            <LogOut size={13} color="#64748B" />
           </button>
         </div>
       </header>
@@ -221,6 +300,23 @@ export default function App() {
                 ? 'टूर शुरू करें'
                 : 'Start Guided Tour'}
             </button>
+
+            <div className="sidebar-user-chip">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                <UserCheck size={14} color="#2563EB" />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {authSession?.user?.full_name || 'Citizen'}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="sidebar-signout-btn"
+                onClick={handleSignOut}
+                title={isHi ? 'साइन आउट' : 'Sign Out'}
+              >
+                <LogOut size={13} />
+              </button>
+            </div>
           </div>
         </aside>
 
@@ -319,6 +415,7 @@ export default function App() {
                   neighbourhoodId={neighbourhoodId}
                   onSelectNeighbourhood={setNeighbourhoodId}
                   lang={lang}
+                  userName={authSession?.user?.full_name?.split(' ')[0]}
                   onNavigate={navigateTo}
                 />
               )}

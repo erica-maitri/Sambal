@@ -1,4 +1,4 @@
-import { ArrowRight, Languages, ShieldAlert } from 'lucide-react';
+import { ArrowRight, Languages, LogOut, ShieldAlert, UserCheck } from 'lucide-react';
 
 export default function SplashView({
   neighbourhoods,
@@ -6,6 +6,8 @@ export default function SplashView({
   onSelectNeighbourhood,
   lang,
   onToggleLang,
+  user,
+  onSignOut,
   onEnter,
 }) {
   const isHi = lang === 'hi';
@@ -40,15 +42,24 @@ export default function SplashView({
 
         {/* Right Clean Onboarding Panel */}
         <div className="splash-body">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <span className="splash-kicker">
               <ShieldAlert size={14} />
               {isHi ? 'संबल · दिल्ली पायलट' : 'Sambal · Delhi Pilot'}
             </span>
-            <button type="button" className="quick-chip" onClick={onToggleLang}>
-              <Languages size={13} style={{ marginRight: 4, verticalAlign: 'middle' }} />
-              EN / हिं
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              {user && (
+                <button type="button" className="quick-chip" onClick={onSignOut} title={isHi ? 'खाता बदलें' : 'Switch Account'}>
+                  <UserCheck size={13} color="#059669" style={{ marginRight: 4, verticalAlign: 'middle' }} />
+                  {user.full_name?.split(' ')[0] || 'Guest'}
+                  <LogOut size={12} color="#64748B" style={{ marginLeft: 6, verticalAlign: 'middle' }} />
+                </button>
+              )}
+              <button type="button" className="quick-chip" onClick={onToggleLang}>
+                <Languages size={13} style={{ marginRight: 4, verticalAlign: 'middle' }} />
+                EN / हिं
+              </button>
+            </div>
           </div>
 
           <div>

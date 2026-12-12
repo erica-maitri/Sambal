@@ -1,10 +1,15 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import hashlib
+import hmac
+import json
+from pathlib import Path
+import secrets
 from typing import Literal
 import uuid
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -31,6 +36,19 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+class RegisterRequest(BaseModel):
+    full_name: str = Field(..., min_length=2, max_length=80)
+    identifier: str = Field(..., min_length=3, max_length=120)
+    password: str = Field(..., min_length=6, max_length=120)
+    role: Literal["citizen", "volunteer", "coordinator"] = "citizen"
+    neighbourhood_id: str = "ito"
+
+
+class LoginRequest(BaseModel):
+    identifier: str = Field(..., min_length=3, max_length=120)
+    password: str = Field(..., min_length=6, max_length=120)
 
 
 class AssistantRequest(BaseModel):
@@ -641,3 +659,128 @@ async def get_resources(neighbourhood_id: str) -> dict:
         "helplines": data["helplines"],
         "official_portals": data["official_portals"],
     }
+
+
+USERS_PATH = Path(__file__).resolve().parent / "users.json"
+ACTIVE_TOKENS: dict[str, str] = {}
+
+
+def _hash_password(password: str, salt: str | None = None) -> tuple[str, str]:
+    use_salt = salt or secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), use_salt.encode("utf-8"), 120_000)
+    return use_salt, dk.hex()
+
+
+def _verify_password(password: str, salt: str, expected_hex: str) -> bool:
+    _, actual_hex = _hash_password(password, salt=salt)
+    return hmac.compare_digest(actual_hex, expected_hex)
+
+
+def _normalize_identifier(raw: str) -> str:
+    cleaned = raw.strip().lower()
+    if cleaned.startswith("+91") and cleaned[3:].isdigit():
+        return cleaned[3:]
+    return cleaned
+
+
+def _public_user(user: dict) -> dict:
+    return {
+        "id": user["id"],
+        "full_name": user["full_name"],
+        "identifier": user["identifier"],
+        "role": user.get("role", "citizen"),
+        "neighbourhood_id": user.get("neighbourhood_id", "ito"),
+        "created_at": user.get("created_at", ""),
+    }
+
+
+def _load_users() -> list[dict]:
+    if not USERS_PATH.exists():
+        salt, pwd_hash = _hash_password("sambal123")
+        seed = [
+            {
+                "id": "usr-demo-1",
+                "full_name": "Aarav Sharma",
+                "identifier": "citizen@sambal.in",
+                "role": "citizen",
+                "neighbourhood_id": "ito",
+                "salt": salt,
+                "password_hash": pwd_hash,
+                "created_at": "Seeded Demo Account",
+            }
+        ]
+        _save_users(seed)
+        return seed
+    with USERS_PATH.open("r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _save_users(users: list[dict]) -> None:
+    with USERS_PATH.open("w", encoding="utf-8") as f:
+        json.dump(users, f, indent=2, ensure_ascii=False)
+
+
+@app.post("/api/auth/register", status_code=201)
+async def register_user(payload: RegisterRequest) -> dict:
+    nb = get_neighbourhood(payload.neighbourhood_id)
+    if not nb:
+        raise HTTPException(status_code=400, detail="Selected neighbourhood is invalid")
+
+    norm_id = _normalize_identifier(payload.identifier)
+    users = _load_users()
+    if any(_normalize_identifier(u["identifier"]) == norm_id for u in users):
+        raise HTTPException(status_code=409, detail="An account with this email or mobile already exists")
+
+    salt, pwd_hash = _hash_password(payload.password)
+    new_user = {
+        "id": f"usr-{uuid.uuid4().hex[:8]}",
+        "full_name": payload.full_name.strip(),
+        "identifier": norm_id,
+        "role": payload.role,
+        "neighbourhood_id": payload.neighbourhood_id,
+        "salt": salt,
+        "password_hash": pwd_hash,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    users.append(new_user)
+    _save_users(users)
+
+    token = secrets.token_urlsafe(32)
+    ACTIVE_TOKENS[token] = new_user["id"]
+    return {"token": token, "user": _public_user(new_user)}
+
+
+@app.post("/api/auth/login")
+async def login_user(payload: LoginRequest) -> dict:
+    norm_id = _normalize_identifier(payload.identifier)
+    users = _load_users()
+    matched = next((u for u in users if _normalize_identifier(u["identifier"]) == norm_id), None)
+    if not matched or not _verify_password(payload.password, matched["salt"], matched["password_hash"]):
+        raise HTTPException(status_code=401, detail="Invalid email/mobile or password")
+
+    token = secrets.token_urlsafe(32)
+    ACTIVE_TOKENS[token] = matched["id"]
+    return {"token": token, "user": _public_user(matched)}
+
+
+@app.get("/api/auth/me")
+async def get_current_user(authorization: str | None = Header(default=None)) -> dict:
+    if not authorization or not authorization.lower().startswith("bearer "):
+        raise HTTPException(status_code=401, detail="Missing authentication token")
+    token = authorization.split(" ", 1)[1].strip()
+    user_id = ACTIVE_TOKENS.get(token)
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Session expired. Please sign in again")
+    users = _load_users()
+    matched = next((u for u in users if u["id"] == user_id), None)
+    if not matched:
+        raise HTTPException(status_code=401, detail="Account not found")
+    return {"user": _public_user(matched)}
+
+
+@app.post("/api/auth/logout")
+async def logout_user(authorization: str | None = Header(default=None)) -> dict:
+    if authorization and authorization.lower().startswith("bearer "):
+        token = authorization.split(" ", 1)[1].strip()
+        ACTIVE_TOKENS.pop(token, None)
+    return {"ok": True}
