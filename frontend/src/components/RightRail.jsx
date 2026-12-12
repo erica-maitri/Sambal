@@ -15,7 +15,7 @@ export default function RightRail({
   if (!status) return null;
 
   const nb = status.neighbourhood;
-  const localReports = (reports || []).filter((r) => r.neighbourhood_id === nb.id).slice(0, 4);
+  const localReports = (reports || []).filter((r) => r.neighbourhood_id === nb.id).slice(0, 5);
 
   const safetyScoreMap = {
     low: 92,
