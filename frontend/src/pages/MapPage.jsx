@@ -2,12 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
+  AlertTriangle,
   CheckCircle2,
   Clock,
   Crosshair,
+  Globe,
+  Info,
   Map as MapIcon,
   MapPin,
+  Navigation,
   PlusCircle,
+  Search,
   ShieldAlert,
 } from 'lucide-react';
 import { fetchNearestNeighbourhood, submitReport, toggleVerifyReport } from '../api';
@@ -52,6 +57,7 @@ const ALL_CATEGORY_LABELS = Object.values(CATEGORIES_BY_TYPE)
 
 export default function MapPage({
   status,
+  neighbourhoods = [],
   reports,
   lang,
   onReportsChanged,
@@ -62,6 +68,7 @@ export default function MapPage({
   const mapInstanceRef = useRef(null);
   const layerGroupRef = useRef(null);
   const tileLayerRef = useRef(null);
+  const markerMapRef = useRef({});
 
   const [subTab, setSubTab] = useState(initialSubTab);
 
@@ -69,6 +76,9 @@ export default function MapPage({
     if (initialSubTab) setSubTab(initialSubTab);
   }, [initialSubTab]);
   const [tileMode, setTileMode] = useState('street');
+  const [viewScope, setViewScope] = useState('all'); // 'all' (5 Delhi rings) | 'zone' (focused zone)
+  const [searchQuery, setSearchQuery] = useState('');
+  const [pinFilter, setPinFilter] = useState('all'); // 'all' | 'zone'
   const [reportType, setReportType] = useState('incident');
   const [category, setCategory] = useState('waterlogging');
   const [note, setNote] = useState('');
@@ -97,7 +107,7 @@ export default function MapPage({
       attributionControl: false,
       minZoom: 10,
       maxZoom: 17,
-    }).setView([nb?.lat || 28.6353, nb?.lon || 77.225], 13);
+    }).setView([28.6139, 77.209], 11);
 
     tileLayerRef.current = L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
@@ -117,8 +127,9 @@ export default function MapPage({
       map.remove();
       mapInstanceRef.current = null;
       tileLayerRef.current = null;
+      markerMapRef.current = {};
     };
-  }, [subTab, nb?.lat, nb?.lon]);
+  }, [subTab]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -144,35 +155,62 @@ export default function MapPage({
     if (subTab !== 'map' || !map || !group || !nb) return;
 
     group.clearLayers();
-    map.setView([nb.lat, nb.lon], 13, { animate: true });
+    markerMapRef.current = {};
+
+    if (viewScope === 'all') {
+      map.setView([28.6139, 77.209], 11, { animate: true });
+    } else {
+      map.setView([nb.lat, nb.lon], 13, { animate: true });
+    }
 
     const zoneColor = RISK_HEX[status.overall_risk] || '#10B981';
+    const zonesToDraw = neighbourhoods.length ? neighbourhoods : [nb];
 
-    L.circle([nb.lat, nb.lon], {
-      radius: nb.radius_m || 1600,
-      color: zoneColor,
-      weight: 2,
-      fillColor: zoneColor,
-      fillOpacity: 0.2,
-    })
-      .bindPopup(
-        `<strong>${isHi ? nb.name_hi : nb.name_en}</strong><br/>Risk: ${status.overall_risk.toUpperCase()}`
-      )
-      .addTo(group);
+    zonesToDraw.forEach((zone) => {
+      const isSelected = zone.id === nb.id;
+      const color = isSelected ? zoneColor : '#2563EB';
+      const ring = L.circle([zone.lat, zone.lon], {
+        radius: zone.radius_m || 1600,
+        color,
+        weight: isSelected ? 2.5 : 1.5,
+        dashArray: isSelected ? null : '5 5',
+        fillColor: color,
+        fillOpacity: isSelected ? 0.2 : 0.08,
+      })
+        .bindPopup(
+          `<strong>${isHi ? zone.name_hi : zone.name_en}</strong><br/>${
+            isSelected
+              ? `Active Zone · Risk: ${status.overall_risk.toUpperCase()}`
+              : isHi
+              ? 'इस क्षेत्र को देखने के लिए चुनें'
+              : 'Tap zone button below to switch here'
+          }`
+        )
+        .addTo(group);
 
-    L.circleMarker([nb.lat, nb.lon], {
-      radius: 8,
-      color: '#FFFFFF',
-      weight: 2,
-      fillColor: zoneColor,
-      fillOpacity: 1,
-    }).addTo(group);
+      ring.on('click', () => {
+        if (!isSelected && onSelectNeighbourhood) {
+          onSelectNeighbourhood(zone.id);
+          setViewScope('zone');
+        }
+      });
+
+      L.circleMarker([zone.lat, zone.lon], {
+        radius: isSelected ? 8 : 6,
+        color: '#FFFFFF',
+        weight: 2,
+        fillColor: color,
+        fillOpacity: 1,
+      })
+        .bindPopup(`<strong>${isHi ? zone.name_hi : zone.name_en}</strong>`)
+        .addTo(group);
+    });
 
     if (userCoords) {
       L.circleMarker([userCoords.lat, userCoords.lon], {
-        radius: 8,
+        radius: 9,
         color: '#FFFFFF',
-        weight: 2,
+        weight: 2.5,
         fillColor: '#2563EB',
         fillOpacity: 1,
       })
@@ -193,7 +231,7 @@ export default function MapPage({
       const catLabel = ALL_CATEGORY_LABELS[rep.category]?.[lang] || rep.category;
       const badgeText = rep.verified ? 'VERIFIED' : 'UNVERIFIED COMMUNITY REPORT';
 
-      L.circleMarker([rep.lat, rep.lon], {
+      const marker = L.circleMarker([rep.lat, rep.lon], {
         radius: 9,
         color: '#FFFFFF',
         weight: 2,
@@ -204,8 +242,10 @@ export default function MapPage({
           `<strong>${catLabel}</strong><br/>${rep.note}<br/><em>${badgeText} · ${rep.created_at}</em>`
         )
         .addTo(group);
+
+      markerMapRef.current[rep.id] = marker;
     });
-  }, [subTab, nb, status, reports, lang, isHi, userCoords]);
+  }, [subTab, nb, neighbourhoods, status, reports, lang, isHi, userCoords, viewScope, onSelectNeighbourhood]);
 
   const handleReportTypeChange = (nextType) => {
     setReportType(nextType);
@@ -281,6 +321,37 @@ export default function MapPage({
 
   const localReports = reports.filter((r) => r.neighbourhood_id === nb.id);
 
+  const zoneMap = (neighbourhoods.length ? neighbourhoods : [nb]).reduce((acc, z) => {
+    acc[z.id] = z;
+    return acc;
+  }, {});
+
+  const filteredMapPins = reports.filter((rep) => {
+    if (pinFilter === 'zone' && rep.neighbourhood_id !== nb.id) return false;
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.trim().toLowerCase();
+    const cat = ALL_CATEGORY_LABELS[rep.category]?.[lang] || rep.category || '';
+    const zName = zoneMap[rep.neighbourhood_id]?.[isHi ? 'name_hi' : 'name_en'] || rep.neighbourhood_id;
+    return (
+      rep.note.toLowerCase().includes(q) ||
+      cat.toLowerCase().includes(q) ||
+      zName.toLowerCase().includes(q)
+    );
+  });
+
+  const flyToPin = (rep) => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    if (rep.neighbourhood_id !== nb.id && onSelectNeighbourhood) {
+      onSelectNeighbourhood(rep.neighbourhood_id);
+    }
+    setTimeout(() => {
+      map.setView([rep.lat, rep.lon], 15, { animate: true });
+      const marker = markerMapRef.current[rep.id];
+      if (marker) marker.openPopup();
+    }, 60);
+  };
+
   return (
     <>
       {/* Focused Sub-Page Pills (Image 1 Style) */}
@@ -330,49 +401,178 @@ export default function MapPage({
         </div>
       )}
 
-      {/* Sub-Page 1: Clean Uncluttered 2D Map */}
+      {/* Sub-Page 1: Waze-Inspired Live Delhi Map + Map & Dots Guide Sheet */}
       {subTab === 'map' && (
-        <section className="card">
-          <div className="card-head">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <MapPin size={18} color="#2563EB" />
-              <span className="card-title">{isHi ? nb.name_hi : nb.name_en}</span>
+        <>
+          <section className="card" style={{ paddingBottom: 14 }}>
+            <div className="card-head">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <MapPin size={18} color="#2563EB" />
+                <span className="card-title">
+                  {viewScope === 'all'
+                    ? isHi
+                      ? 'संपूर्ण दिल्ली · 5 पायलट ज़ोन'
+                      : 'All Delhi · 5 Pilot Zones'
+                    : isHi
+                    ? nb.name_hi
+                    : nb.name_en}
+                </span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="quick-chip"
+                  onClick={() => setViewScope((s) => (s === 'all' ? 'zone' : 'all'))}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                >
+                  <Globe size={13} color="#2563EB" />
+                  {viewScope === 'all'
+                    ? isHi
+                      ? 'मेरे क्षेत्र पर ज़ूम'
+                      : 'Focus Zone'
+                    : isHi
+                    ? 'सभी 5 ज़ोन देखें'
+                    : `All Delhi (${neighbourhoods.length || 5})`}
+                </button>
+                <button
+                  type="button"
+                  className="quick-chip"
+                  onClick={() => setTileMode((m) => (m === 'street' ? 'satellite' : 'street'))}
+                >
+                  {tileMode === 'street'
+                    ? isHi
+                      ? 'सैटेलाइट'
+                      : 'Satellite'
+                    : isHi
+                    ? 'सड़क मैप'
+                    : 'Street'}
+                </button>
+                <span className={`risk-badge badge-${status.overall_risk}`}>{status.overall_risk}</span>
+              </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+
+            <div className="map-stage-wrap">
+              <div ref={mapContainerRef} className="map-box" />
               <button
                 type="button"
-                className="quick-chip"
-                onClick={() => setTileMode((m) => (m === 'street' ? 'satellite' : 'street'))}
+                className="map-waze-fab"
+                onClick={() => setSubTab('post')}
+                title={isHi ? 'खतरा या मदद पिन जोड़ें' : 'Report hazard or offer help'}
               >
-                {tileMode === 'street'
-                  ? isHi
-                    ? 'सैटेलाइट'
-                    : 'Satellite'
-                  : isHi
-                  ? 'सड़क मैप'
-                  : 'Street'}
+                <AlertTriangle size={20} color="#0F172A" fill="#FACC15" />
+                <span>+</span>
               </button>
-              <span className={`risk-badge badge-${status.overall_risk}`}>{status.overall_risk}</span>
             </div>
-          </div>
+          </section>
 
-          <div ref={mapContainerRef} className="map-box" />
+          {/* Bottom Waze-Style Sheet: Map Meaning + Colored Dots Key + Searchable Pin Feed */}
+          <section className="card waze-sheet-card">
+            <div className="waze-sheet-handle" />
 
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 10,
-              fontSize: '0.8rem',
-              color: 'var(--text-muted)',
-            }}
-          >
-            <span>🟡 {isHi ? 'खतरा पिन (असत्यापित)' : 'Hazard Pin (Unverified)'}</span>
-            <span>🔴 {isHi ? 'मदद चाहिए' : 'Help Needed'}</span>
-            <span>🟢 {isHi ? 'मदद उपलब्ध' : 'Help Offered'}</span>
-          </div>
-        </section>
+            {/* Map & Dots Explainer Grid */}
+            <div className="map-guide-box">
+              <div className="map-guide-head">
+                <Info size={15} color="#2563EB" />
+                <strong>
+                  {isHi ? 'यह मैप और रंगीन बिंदु क्या दर्शाते हैं?' : 'What this map & colored dots indicate'}
+                </strong>
+              </div>
+              <p className="map-guide-copy">
+                {isHi
+                  ? 'बड़ा गोला (Ring) प्रत्येक दिल्ली ज़ोन के 1.6 किमी दायरे में सक्रिय मौसम, AQI और बाढ़ जोखिम स्तर को दिखाता है। किसी भी रिंग पर टैप करके क्षेत्र बदलें।'
+                  : 'Each large Zone Ring covers a ~1.6 km neighbourhood monitoring zone colored by live Heat + AQI + Flood risk. Tap any ring on the map to switch your active zone.'}
+              </p>
+              <div className="map-dot-legend">
+                <span className="legend-pill">
+                  <i className="dot-swatch" style={{ background: '#F59E0B' }} />
+                  {isHi ? 'पीला पिन: खतरा (असत्यापित)' : 'Yellow Dot: Hazard Reported'}
+                </span>
+                <span className="legend-pill">
+                  <i className="dot-swatch" style={{ background: '#EF4444' }} />
+                  {isHi ? 'लाल पिन: तुरंत मदद चाहिए' : 'Red Dot: Help Needed'}
+                </span>
+                <span className="legend-pill">
+                  <i className="dot-swatch" style={{ background: '#10B981' }} />
+                  {isHi ? 'हरा पिन: मदद / सुरक्षित बिंदु' : 'Green Dot: Help Offered / Verified'}
+                </span>
+                <span className="legend-pill">
+                  <i className="dot-swatch" style={{ background: '#2563EB' }} />
+                  {isHi ? 'नीला पिन: अन्य ज़ोन / GPS' : 'Blue Dot: Zone Hub / GPS'}
+                </span>
+              </div>
+            </div>
+
+            {/* Waze-Style Search & Filter Row */}
+            <div className="waze-search-row">
+              <div className="waze-search-input-wrap">
+                <Search size={16} color="#64748B" />
+                <input
+                  type="text"
+                  className="waze-search-input"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={
+                    isHi ? 'सड़क, पिन या क्षेत्र खोजें...' : 'Search roads, pins, or zones...'
+                  }
+                />
+              </div>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button
+                  type="button"
+                  className={`subpage-pill ${pinFilter === 'all' ? 'active' : ''}`}
+                  onClick={() => setPinFilter('all')}
+                >
+                  {isHi ? `सभी (${reports.length})` : `All (${reports.length})`}
+                </button>
+                <button
+                  type="button"
+                  className={`subpage-pill ${pinFilter === 'zone' ? 'active' : ''}`}
+                  onClick={() => setPinFilter('zone')}
+                >
+                  {isHi ? `यह क्षेत्र (${localReports.length})` : `This Area (${localReports.length})`}
+                </button>
+              </div>
+            </div>
+
+            {/* Clickable Live Pin Directory */}
+            <div className="waze-pin-list">
+              {filteredMapPins.map((rep) => {
+                const rType = rep.report_type || 'incident';
+                const dotColor =
+                  rType === 'offer_help'
+                    ? '#10B981'
+                    : rType === 'request_help'
+                    ? '#EF4444'
+                    : rep.verified
+                    ? '#10B981'
+                    : '#F59E0B';
+                const zInfo = zoneMap[rep.neighbourhood_id];
+                const zTitle = zInfo ? (isHi ? zInfo.name_hi : zInfo.name_en) : rep.neighbourhood_id;
+                return (
+                  <button
+                    key={rep.id}
+                    type="button"
+                    className="waze-pin-row"
+                    onClick={() => flyToPin(rep)}
+                  >
+                    <span className="waze-pin-dot" style={{ background: dotColor }} />
+                    <div className="waze-pin-body">
+                      <div className="waze-pin-top">
+                        <strong>{ALL_CATEGORY_LABELS[rep.category]?.[lang] || rep.category}</strong>
+                        <span className="waze-pin-zone">{zTitle.split(' (')[0]}</span>
+                      </div>
+                      <p className="waze-pin-note">{rep.note}</p>
+                      <span className="waze-pin-meta">
+                        {rep.created_at} · {rep.verified ? (isHi ? 'सत्यापित' : 'Verified') : isHi ? 'असत्यापित' : 'Unverified'}
+                      </span>
+                    </div>
+                    <Navigation size={15} color="#2563EB" style={{ flexShrink: 0 }} />
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        </>
       )}
 
       {/* Sub-Page 2: Dedicated Post Pin / Offer Help Page */}

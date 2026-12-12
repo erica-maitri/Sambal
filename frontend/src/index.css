@@ -729,12 +729,208 @@ a {
   place-items: center;
 }
 
+.map-stage-wrap {
+  position: relative;
+}
+
 .map-box {
-  height: clamp(320px, 52vh, 520px);
+  height: clamp(320px, 50vh, 480px);
   width: 100%;
   border-radius: 16px;
   overflow: hidden;
   border: 1px solid var(--border-light);
+}
+
+.map-waze-fab {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  z-index: 450;
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  border: 2px solid #ffffff;
+  background: #ffffff;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  cursor: pointer;
+  font-weight: 900;
+  font-size: 0.78rem;
+  color: #0f172a;
+}
+
+.map-waze-fab:hover {
+  transform: translateY(-2px);
+}
+
+.waze-sheet-card {
+  gap: 12px;
+  padding-top: 12px;
+}
+
+.waze-sheet-handle {
+  width: 42px;
+  height: 4px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  margin: 0 auto 2px;
+}
+
+.map-guide-box {
+  background: #f8fafc;
+  border: 1px solid var(--border-light);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.map-guide-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--text-dark);
+}
+
+.map-guide-copy {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.map-dot-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.legend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  border: 1px solid var(--border-light);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-dark);
+}
+
+.dot-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.waze-search-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.waze-search-input-wrap {
+  flex: 1 1 220px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f1f5f9;
+  border: 1px solid var(--border-light);
+  border-radius: 999px;
+  padding: 8px 14px;
+}
+
+.waze-search-input {
+  border: none;
+  background: transparent;
+  outline: none;
+  width: 100%;
+  font-size: 0.86rem;
+  color: var(--text-dark);
+}
+
+.waze-pin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.waze-pin-row {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--border-light);
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 11px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.waze-pin-row:hover {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.waze-pin-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.06);
+}
+
+.waze-pin-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.waze-pin-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--text-dark);
+}
+
+.waze-pin-zone {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--royal-blue);
+  background: var(--royal-soft);
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.waze-pin-note {
+  margin: 3px 0 2px;
+  font-size: 0.79rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.waze-pin-meta {
+  font-size: 0.72rem;
+  color: #64748b;
 }
 
 .timeline-list {

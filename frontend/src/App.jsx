@@ -141,6 +141,15 @@ export default function App() {
           </div>
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
+          <button
+            type="button"
+            className="lang-toggle"
+            onClick={() => navigateTo('resources')}
+            title={isHi ? 'मदद व आपात नंबर' : 'Emergency Help & Kit'}
+          >
+            <PhoneCall size={14} color="#EF4444" />
+            {isHi ? 'मदद' : 'Help'}
+          </button>
           <button type="button" className="lang-toggle" onClick={startGuidedTour}>
             <Compass size={14} color="#059669" />
             {isHi ? 'टूर' : 'Tour'}
@@ -319,6 +328,7 @@ export default function App() {
               {page === 'map' && (
                 <MapPage
                   status={status}
+                  neighbourhoods={neighbourhoods}
                   reports={reports}
                   lang={lang}
                   onReportsChanged={refreshReports}
@@ -358,11 +368,11 @@ export default function App() {
           <div className="mobile-more-sheet" onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
-              className={`more-sheet-item ${page === 'agent' ? 'active' : ''}`}
-              onClick={() => navigateTo('agent')}
+              className={`more-sheet-item ${page === 'resources' ? 'active' : ''}`}
+              onClick={() => navigateTo('resources')}
             >
-              <Bot size={18} color="#2563EB" />
-              <span>{isHi ? 'संबल एजेंट (सवाल पूछें)' : 'Sambal Agent (Ask AI)'}</span>
+              <PhoneCall size={18} color="#EF4444" />
+              <span>{isHi ? 'मदद, शेल्टर व किट' : 'Help, Shelters & Kit'}</span>
             </button>
             <button
               type="button"
@@ -398,7 +408,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Clean 5-Tab iOS-Style Mobile Bottom Nav */}
+      {/* Clean 5-Tab iOS-Style Mobile Bottom Nav (with Sambal Agent directly accessible) */}
       <nav className="bottom-nav" aria-label="Mobile navigation">
         <button
           type="button"
@@ -429,16 +439,16 @@ export default function App() {
 
         <button
           type="button"
-          className={`nav-btn ${page === 'resources' ? 'active' : ''}`}
-          onClick={() => navigateTo('resources')}
+          className={`nav-btn ${page === 'agent' ? 'active' : ''}`}
+          onClick={() => navigateTo('agent')}
         >
-          <PhoneCall size={21} strokeWidth={page === 'resources' ? 2.4 : 1.75} />
-          <span>{isHi ? 'मदद' : 'Help'}</span>
+          <Bot size={21} strokeWidth={page === 'agent' ? 2.4 : 1.75} />
+          <span>{isHi ? 'एजेंट' : 'Agent'}</span>
         </button>
 
         <button
           type="button"
-          className={`nav-btn ${moreOpen || page === 'agent' || page === 'flow' ? 'active' : ''}`}
+          className={`nav-btn ${moreOpen || page === 'resources' || page === 'flow' ? 'active' : ''}`}
           onClick={() => setMoreOpen((v) => !v)}
         >
           <MoreHorizontal size={21} strokeWidth={moreOpen ? 2.4 : 1.75} />
