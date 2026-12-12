@@ -1,0 +1,94 @@
+{
+  "helplines": [
+    {
+      "id": "emergency-112",
+      "number": "112",
+      "name_en": "National Emergency Response",
+      "name_hi": "राष्ट्रीय आपातकालीन सेवा",
+      "category": "emergency",
+      "desc_en": "24x7 unified emergency response for Police, Fire, and Medical rescue.",
+      "desc_hi": "पुलिस, फायर और मेडिकल सहायता के लिए 24x7 आपातकालीन नंबर।",
+      "verified": true
+    },
+    {
+      "id": "ddma-1077",
+      "number": "1077",
+      "name_en": "DDMA Delhi Disaster Helpline",
+      "name_hi": "डीडीएमए दिल्ली आपदा हेल्पलाइन",
+      "category": "disaster",
+      "desc_en": "24x7 Delhi Disaster Management Authority control room for floods, heatwave emergencies, and waterlogging.",
+      "desc_hi": "बाढ़, लू और जलभराव की शिकायत व सहायता के लिए 24x7 दिल्ली आपदा नियंत्रण कक्ष।",
+      "verified": true
+    },
+    {
+      "id": "flood-1800",
+      "number": "1800-11-0093",
+      "name_en": "Delhi Flood Control Room (Toll-Free)",
+      "name_hi": "दिल्ली बाढ़ नियंत्रण कक्ष (टोल-फ्री)",
+      "category": "flood",
+      "desc_en": "Irrigation & Flood Control Dept. helpline for waterlogging and Yamuna flood alerts.",
+      "desc_hi": "जलभराव और यमुना बाढ़ की सूचना व मदद के लिए टोल-फ्री नंबर।",
+      "verified": true
+    },
+    {
+      "id": "ambulance-108",
+      "number": "108",
+      "name_en": "Ambulance / Heatstroke Medical",
+      "name_hi": "एम्बुलेंस / लू चिकित्सा सहायता",
+      "category": "medical",
+      "desc_en": "Free emergency ambulance (also dial 102) for heatstroke, dehydration, or respiratory distress.",
+      "desc_hi": "लू लगने, डिहाइड्रेशन या सांस की तकलीफ में तुरंत एम्बुलेंस (102 भी उपलब्ध)।",
+      "verified": true
+    },
+    {
+      "id": "djb-1916",
+      "number": "1916",
+      "name_en": "Delhi Jal Board Water Helpline",
+      "name_hi": "दिल्ली जल बोर्ड हेल्पलाइन",
+      "category": "water",
+      "desc_en": "Report drinking water shortages or contamination during extreme heat or floods.",
+      "desc_hi": "भीषण गर्मी या बाढ़ में पेयजल की कमी या दूषित पानी की शिकायत के लिए।",
+      "verified": true
+    },
+    {
+      "id": "mcd-155305",
+      "number": "155305",
+      "name_en": "MCD Civic Control Room",
+      "name_hi": "एमसीडी नागरिक नियंत्रण कक्ष",
+      "category": "civic",
+      "desc_en": "Report fallen trees, blocked drains, and damaged public infrastructure.",
+      "desc_hi": "गिरे हुए पेड़, बंद नाले और क्षतिग्रस्त सड़कों की शिकायत के लिए।",
+      "verified": true
+    },
+    {
+      "id": "ndma-1078",
+      "number": "1078",
+      "name_en": "NDMA National Control Room",
+      "name_hi": "एनडीएमए राष्ट्रीय नियंत्रण कक्ष",
+      "category": "disaster",
+      "desc_en": "National Disaster Management Authority (alternate: 011-26701700).",
+      "desc_hi": "राष्ट्रीय आपदा प्रबंधन प्राधिकरण (वैकल्पिक: 011-26701700)।",
+      "verified": true
+    }
+  ],
+  "official_portals": [
+    {
+      "name": "NDMA SACHET",
+      "url": "https://sachet.ndma.gov.in/",
+      "desc_en": "Official CAP-based geo-targeted disaster alerts across India.",
+      "desc_hi": "भारत सरकार का आधिकारिक स्थान-आधारित आपदा चेतावनी पोर्टल।"
+    },
+    {
+      "name": "IMD Mausam",
+      "url": "https://mausam.imd.gov.in/",
+      "desc_en": "India Meteorological Department official forecasts and heat/rain warnings.",
+      "desc_hi": "भारतीय मौसम विज्ञान विभाग के आधिकारिक पूर्वानुमान और चेतावनियाँ।"
+    },
+    {
+      "name": "CWC FloodWatch India",
+      "url": "https://ffs.india-water.gov.in/",
+      "desc_en": "Central Water Commission river-level & flood forecasting portal.",
+      "desc_hi": "केंद्रीय जल आयोग का नदी जलस्तर और बाढ़ पूर्वानुमान पोर्टल।"
+    }
+  ]
+}
