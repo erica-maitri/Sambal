@@ -1,12 +1,124 @@
-export default function StorySceneVisual({ hazard = 'heat', phase = 'before', neighbourhoodName, metricText }) {
-  const palette = {
-    heat: { bg: '#FFF7ED', sky: '#FFEDD5', accent: '#EA580C', pill: '#F59E0B' },
-    flood: { bg: '#EFF6FF', sky: '#DBEAFE', accent: '#0284C7', pill: '#0D9488' },
-    aqi: { bg: '#F8FAFC', sky: '#E2E8F0', accent: '#475569', pill: '#2563EB' },
-  }[hazard] || { bg: '#ECFDF5', sky: '#D1FAE5', accent: '#059669', pill: '#0D9488' };
+import { useState } from 'react';
+import { Activity, AlertCircle, CheckCircle2, PhoneCall, ShieldAlert } from 'lucide-react';
 
-  const phaseTag =
-    phase === 'before' ? 'STEP 1 · PREPARE' : phase === 'during' ? 'STEP 2 · PROTECT' : 'STEP 3 · RECOVER';
+const TRIAGE_BY_HAZARD = {
+  heat: [
+    {
+      id: 'commute',
+      label_en: 'Stepping Out',
+      label_hi: 'बाहर निकलना',
+      severity: 'Moderate',
+      color: '#F59E0B',
+      protocol_en: 'Carry 1L+ ORS water, wear light cotton & avoid direct sun 12–3 PM.',
+      protocol_hi: '1 लीटर ORS पानी साथ रखें, हल्के सूती कपड़े पहनें और 12–3 बजे धूप से बचें।',
+      helpline: '1077',
+    },
+    {
+      id: 'dizzy',
+      label_en: 'Dizzy / No Sweat',
+      label_hi: 'चक्कर / पसीना रुकना',
+      severity: 'Urgent',
+      color: '#EF4444',
+      protocol_en: 'Move to shade immediately, loosen clothes, wet cloth on neck & sip ORS slowly.',
+      protocol_hi: 'तुरंत छाया में जाएं, कपड़े ढीले करें, गर्दन पर गीला कपड़ा रखें और धीरे-धीरे ORS पिएं।',
+      helpline: '108',
+    },
+    {
+      id: 'home',
+      label_en: 'Elderly / Kids Indoors',
+      label_hi: 'बुजुर्ग व बच्चे घर पर',
+      severity: 'Preventive',
+      color: '#10B981',
+      protocol_en: 'Close sunlit curtains, keep cross-ventilation on, check hydration every 2 hours.',
+      protocol_hi: 'धूप वाली खिड़कियों पर पर्दे लगाएं और हर 2 घंटे में पानी पिलाएं।',
+      helpline: '1916',
+    },
+  ],
+  flood: [
+    {
+      id: 'route',
+      label_en: 'Waterlogged Road',
+      label_hi: 'सड़क पर जलभराव',
+      severity: 'Urgent',
+      color: '#EF4444',
+      protocol_en: 'Never enter submerged underpasses or walk near electric poles; take elevated bypass.',
+      protocol_hi: 'जलमग्न अंडरपास या बिजली के खंभों के पास न जाएं; ऊंचा वैकल्पिक मार्ग लें।',
+      helpline: '1800-11-0093',
+    },
+    {
+      id: 'power',
+      label_en: 'Water Entering Home',
+      label_hi: 'घर में पानी भरना',
+      severity: 'Urgent',
+      color: '#EF4444',
+      protocol_en: 'Switch off main electrical breaker, move IDs & meds higher, keep phone charged.',
+      protocol_hi: 'मुख्य बिजली स्विच बंद करें, जरूरी दस्तावेज व दवाइयाँ ऊपर रखें और फोन चार्ज रखें।',
+      helpline: '1077',
+    },
+    {
+      id: 'after',
+      label_en: 'Post-Rain Water',
+      label_hi: 'बारिश के बाद पानी',
+      severity: 'Caution',
+      color: '#F59E0B',
+      protocol_en: 'Boil or filter tap water before drinking and report blocked drains to MCD.',
+      protocol_hi: 'पीने से पहले पानी उबालें या फ़िल्टर करें और बंद नालों की सूचना MCD को दें।',
+      helpline: '155305',
+    },
+  ],
+  aqi: [
+    {
+      id: 'outdoor',
+      label_en: 'Outdoor Commute',
+      label_hi: 'बाहर सफर करना',
+      severity: 'Moderate',
+      color: '#F59E0B',
+      protocol_en: 'Wear a snug N95/KN95 mask; avoid roadside jogging or cycling during peak traffic.',
+      protocol_hi: 'सही फिट वाला N95 मास्क पहनें और भीड़भाड़ वाली सड़कों पर व्यायाम न करें।',
+      helpline: '1077',
+    },
+    {
+      id: 'breath',
+      label_en: 'Wheezing / Cough',
+      label_hi: 'सांस फूलना / खांसी',
+      severity: 'Urgent',
+      color: '#EF4444',
+      protocol_en: 'Stay indoors with windows sealed, use prescribed inhaler, rinse eyes & face.',
+      protocol_hi: 'खिड़कियां बंद कर अंदर रहें, इनहेलर पास रखें और आँखें-चेहरा साफ पानी से धोएं।',
+      helpline: '108',
+    },
+    {
+      id: 'indoor',
+      label_en: 'Indoor Air Care',
+      label_hi: 'घर के अंदर सुरक्षा',
+      severity: 'Preventive',
+      color: '#10B981',
+      protocol_en: 'Wet-mop floors instead of dry sweeping and keep children & seniors indoors at peak smog.',
+      protocol_hi: 'सूखी झाड़ू की जगह गीला पोंछा लगाएं और धुंध के समय बच्चों व बुजुर्गों को अंदर रखें।',
+      helpline: '112',
+    },
+  ],
+};
+
+export default function StorySceneVisual({
+  hazard = 'heat',
+  phase = 'before',
+  neighbourhoodName,
+  metricText,
+  lang = 'en',
+}) {
+  const scenarios = TRIAGE_BY_HAZARD[hazard] || TRIAGE_BY_HAZARD.heat;
+  const [selectedId, setSelectedId] = useState(scenarios[0].id);
+  const isHi = lang === 'hi';
+
+  const active = scenarios.find((s) => s.id === selectedId) || scenarios[0];
+
+  const headerGrad =
+    hazard === 'flood'
+      ? 'linear-gradient(135deg, #0F2147, #0284C7)'
+      : hazard === 'aqi'
+      ? 'linear-gradient(135deg, #0F2147, #334155)'
+      : 'linear-gradient(135deg, #0F2147, #0D9488)';
 
   return (
     <div
@@ -14,136 +126,108 @@ export default function StorySceneVisual({ hazard = 'heat', phase = 'before', ne
         borderRadius: 18,
         overflow: 'hidden',
         border: '1px solid var(--border-light)',
-        background: palette.bg,
-        position: 'relative',
+        background: '#FFFFFF',
+        boxShadow: '0 8px 22px rgba(15, 23, 42, 0.06)',
       }}
     >
-      <svg viewBox="0 0 460 190" width="100%" height="175" preserveAspectRatio="xMidYMid slice" role="img" aria-label={`${hazard} ${phase} illustrated guide`}>
-        {/* Sky Backdrop */}
-        <rect width="460" height="190" fill={palette.sky} />
-        <rect y="142" width="460" height="48" fill={hazard === 'flood' && phase !== 'before' ? '#38BDF8' : '#CBD5E1'} opacity="0.55" />
-
-        {/* Dynamic Hazard Environment */}
-        {hazard === 'heat' && (
-          <>
-            <circle cx="385" cy="46" r="28" fill="#F59E0B" opacity="0.92" />
-            <circle cx="385" cy="46" r="40" fill="#FDE047" opacity="0.28" />
-          </>
-        )}
-        {hazard === 'flood' && (
-          <>
-            <ellipse cx="140" cy="36" rx="46" ry="18" fill="#64748B" opacity="0.7" />
-            <ellipse cx="185" cy="42" rx="34" ry="14" fill="#475569" opacity="0.7" />
-            <line x1="125" y1="62" x2="118" y2="86" stroke="#0284C7" strokeWidth="2.5" strokeLinecap="round" />
-            <line x1="155" y1="66" x2="148" y2="90" stroke="#0284C7" strokeWidth="2.5" strokeLinecap="round" />
-            <line x1="185" y1="62" x2="178" y2="86" stroke="#0284C7" strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M0 156 Q45 146 90 156 T180 156 T270 156 T360 156 T460 156 V190 H0 Z" fill="#0284C7" opacity="0.6" />
-          </>
-        )}
-        {hazard === 'aqi' && (
-          <>
-            <ellipse cx="130" cy="64" rx="75" ry="18" fill="#94A3B8" opacity="0.4" />
-            <ellipse cx="320" cy="54" rx="90" ry="22" fill="#94A3B8" opacity="0.35" />
-          </>
-        )}
-
-        {/* Stylized Delhi Neighbourhood Houses / Trees */}
-        <rect x="34" y="88" width="54" height="54" rx="6" fill="#FFFFFF" stroke="#94A3B8" strokeWidth="2" />
-        <polygon points="28,88 61,62 94,88" fill="#0F2147" />
-        <rect x="52" y="112" width="18" height="30" rx="3" fill="#0D9488" />
-
-        {/* Phase-Specific Action Illustration */}
-        {phase === 'before' && (
-          <g transform="translate(185, 58)">
-            {/* Water bottle + Phone + Emergency Kit */}
-            <rect x="0" y="20" width="90" height="62" rx="12" fill="#FFFFFF" stroke={palette.accent} strokeWidth="2.5" />
-            <rect x="28" y="8" width="34" height="14" rx="5" fill={palette.accent} />
-            {/* Medical Cross / Shield */}
-            <rect x="39" y="38" width="12" height="28" rx="3" fill="#10B981" />
-            <rect x="31" y="46" width="28" height="12" rx="3" fill="#10B981" />
-            {/* Water Bottle Beside */}
-            <rect x="104" y="24" width="24" height="58" rx="8" fill="#38BDF8" stroke="#0284C7" strokeWidth="2" />
-            <rect x="110" y="16" width="12" height="8" rx="2" fill="#0F2147" />
-          </g>
-        )}
-
-        {phase === 'during' && (
-          <g transform="translate(175, 48)">
-            {hazard === 'heat' && (
-              <>
-                {/* Shaded Tree & Canopy */}
-                <rect x="46" y="54" width="14" height="44" rx="4" fill="#78350F" />
-                <circle cx="53" cy="40" r="34" fill="#10B981" />
-                <circle cx="32" cy="48" r="22" fill="#059669" />
-                <circle cx="74" cy="48" r="22" fill="#059669" />
-              </>
-            )}
-            {hazard === 'flood' && (
-              <>
-                {/* Elevated Safe Zone / Warning Sign */}
-                <polygon points="56,12 102,88 10,88" fill="#F59E0B" stroke="#78350F" strokeWidth="3" />
-                <rect x="53" y="38" width="6" height="26" rx="3" fill="#0F172A" />
-                <circle cx="56" cy="74" r="4" fill="#0F172A" />
-              </>
-            )}
-            {hazard === 'aqi' && (
-              <>
-                {/* Protective N95 Mask & Shield */}
-                <path d="M18 46C18 30 94 30 94 46L88 80C86 88 26 88 24 80Z" fill="#FFFFFF" stroke="#2563EB" strokeWidth="3" />
-                <path d="M32 54H80M34 66H78" stroke="#93C5FD" strokeWidth="3" strokeLinecap="round" />
-              </>
-            )}
-          </g>
-        )}
-
-        {phase === 'after' && (
-          <g transform="translate(180, 56)">
-            {/* Doctor / Heart Recovery Check + Clean Water */}
-            <circle cx="55" cy="42" r="36" fill="#FFFFFF" stroke="#10B981" strokeWidth="3" />
-            <path d="M36 42L48 54L74 28" stroke="#10B981" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            <circle cx="114" cy="52" r="20" fill="#EFF6FF" stroke="#2563EB" strokeWidth="2.5" />
-            <path d="M114 40C114 40 123 50 123 55C123 60 119 64 114 64C109 64 105 60 105 55C105 50 114 40 114 40Z" fill="#0284C7" />
-          </g>
-        )}
-      </svg>
-
-      {/* Live Place & Hazard Overlay Pills */}
+      {/* Sleek Executive Triage Header */}
       <div
         style={{
-          position: 'absolute',
-          top: 10,
-          left: 12,
-          right: 12,
+          background: headerGrad,
+          color: '#FFFFFF',
+          padding: '14px 16px',
           display: 'flex',
+          alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 8,
           flexWrap: 'wrap',
+          gap: 8,
         }}
       >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Activity size={17} color="#6EE7B7" />
+          <strong style={{ fontSize: '0.84rem' }}>
+            {isHi ? 'तुरंत स्थिति चुनें' : 'Interactive Situation Triage'} · {neighbourhoodName}
+          </strong>
+        </div>
         <span
           style={{
-            background: 'rgba(15, 33, 71, 0.88)',
-            color: '#FFFFFF',
-            fontSize: '0.72rem',
-            fontWeight: 800,
-            padding: '4px 10px',
+            background: 'rgba(255,255,255,0.16)',
+            padding: '3px 10px',
             borderRadius: 999,
+            fontSize: '0.73rem',
+            fontWeight: 800,
           }}
         >
-          {phaseTag} · {neighbourhoodName}
+          {phase.toUpperCase()} · {metricText}
         </span>
-        <span
+      </div>
+
+      {/* Interactive Situation Buttons */}
+      <div style={{ padding: 14, display: 'grid', gap: 12 }}>
+        <div className="tab-row">
+          {scenarios.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`tab-btn ${active.id === item.id ? 'active' : ''}`}
+              onClick={() => setSelectedId(item.id)}
+              style={{ fontSize: '0.77rem', minHeight: 38 }}
+            >
+              {isHi ? item.label_hi : item.label_en}
+            </button>
+          ))}
+        </div>
+
+        {/* Active Clinical Protocol Card */}
+        <div
           style={{
-            background: palette.pill,
-            color: '#FFFFFF',
-            fontSize: '0.72rem',
-            fontWeight: 800,
-            padding: '4px 10px',
-            borderRadius: 999,
+            padding: '13px 15px',
+            borderRadius: 14,
+            background: '#F8FAFC',
+            border: `1.5px solid ${active.color}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            flexWrap: 'wrap',
           }}
         >
-          {metricText}
-        </span>
+          <div style={{ flex: 1, minWidth: 200 }}>
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                fontSize: '0.72rem',
+                fontWeight: 800,
+                color: active.color,
+                textTransform: 'uppercase',
+                marginBottom: 4,
+              }}
+            >
+              {active.severity === 'Urgent' ? (
+                <ShieldAlert size={13} />
+              ) : active.severity === 'Preventive' ? (
+                <CheckCircle2 size={13} />
+              ) : (
+                <AlertCircle size={13} />
+              )}
+              {active.severity} {isHi ? 'प्रोटोकॉल' : 'Protocol'}
+            </div>
+            <p style={{ fontSize: '0.88rem', fontWeight: 600, color: '#0F172A' }}>
+              {isHi ? active.protocol_hi : active.protocol_en}
+            </p>
+          </div>
+
+          <a
+            href={`tel:${active.helpline}`}
+            className="call-pill"
+            style={{ background: active.color }}
+          >
+            <PhoneCall size={14} />
+            {active.helpline}
+          </a>
+        </div>
       </div>
     </div>
   );

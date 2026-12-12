@@ -20,20 +20,20 @@ export default function SplashView({
             alt="Sambal 3D climate resilience illustration"
             className="splash-img splash-img-3d"
           />
-          <div className="splash-pill-float" style={{ textAlign: 'center', maxWidth: 340 }}>
+          <div className="splash-pill-float" style={{ textAlign: 'center' }}>
             {isHi
-              ? 'लाइव ओपन-डेटा प्रारंभिक चेतावनी · गर्मी, वायु व बाढ़ अलर्ट · सामुदायिक सहायता'
-              : 'Live Open-Data Early Warning · Heat, AQI & Flood Alerts · Neighbourhood Action & Community Aid'}
+              ? 'लाइव ओपन डेटा · स्थानीय अलर्ट · त्वरित कार्रवाई'
+              : 'Live Open Data · Hyperlocal Alerts · Rapid Action'}
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginTop: 10 }}>
             <span className="feed-badge" style={{ background: 'rgba(255,255,255,0.16)', color: '#FFFFFF' }}>
-              {isHi ? '100% मुफ्त ओपन डेटा' : 'Zero-Key Open Feeds'}
+              {isHi ? 'गर्मी · AQI · बाढ़' : 'Heat · AQI · Flood'}
             </span>
             <span className="feed-badge" style={{ background: 'rgba(255,255,255,0.16)', color: '#FFFFFF' }}>
-              {isHi ? '1077 / 112 त्वरित कॉल' : '1077 / 112 SOS Ready'}
+              {isHi ? '1077 / 112 मदद' : '1077 / 112 SOS'}
             </span>
             <span className="feed-badge" style={{ background: 'rgba(255,255,255,0.16)', color: '#FFFFFF' }}>
-              {isHi ? 'EN / हिंदी सहायता' : 'EN / हिंदी Bilingual'}
+              EN / हिंदी
             </span>
           </div>
         </div>

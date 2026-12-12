@@ -347,19 +347,41 @@ export default function App() {
         />
       </div>
 
-      {/* Mobile Bottom Nav */}
-      <nav className="bottom-nav" style={{ gridTemplateColumns: 'repeat(6, 1fr)' }} aria-label="Mobile navigation">
-        {navItems.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={`nav-btn ${page === item.id ? 'active' : ''}`}
-            onClick={() => navigateTo(item.id)}
-          >
-            {item.icon}
-            <span>{isHi ? item.hi.split(' ')[0] : item.en.split(' ')[0]}</span>
-          </button>
-        ))}
+      {/* Mobile Bottom Nav (5 clean primary tabs) */}
+      <nav className="bottom-nav" aria-label="Mobile navigation">
+        {navItems
+          .filter((item) => item.id !== 'flow')
+          .map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`nav-btn ${page === item.id ? 'active' : ''}`}
+              onClick={() => navigateTo(item.id)}
+            >
+              {item.icon}
+              <span>
+                {item.id === 'home'
+                  ? isHi
+                    ? 'होम'
+                    : 'Home'
+                  : item.id === 'map'
+                  ? isHi
+                    ? 'मैप'
+                    : 'Map'
+                  : item.id === 'alerts'
+                  ? isHi
+                    ? 'गाइड'
+                    : 'Playbook'
+                  : item.id === 'agent'
+                  ? isHi
+                    ? 'एजेंट'
+                    : 'Agent'
+                  : isHi
+                  ? 'मदद'
+                  : 'Help'}
+              </span>
+            </button>
+          ))}
       </nav>
 
       {/* Always-Accessible Floating Agent Button */}

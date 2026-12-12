@@ -252,12 +252,13 @@ export default function AlertsPage({ playbookData, status, lang }) {
               ))}
             </div>
 
-            {/* Dynamic Place + Hazard Illustrated Story Scene */}
+            {/* Interactive Clinical Situation Triage */}
             <StorySceneVisual
               hazard={primaryHazard}
               phase={phase}
               neighbourhoodName={nbName.split('(')[0].trim()}
               metricText={metricText}
+              lang={lang}
             />
 
             {/* Doctor Story Bubble */}
