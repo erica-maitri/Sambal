@@ -179,9 +179,9 @@ export default function MapPage({
       .addTo(group);
 
     L.circleMarker([nb.lat, nb.lon], {
-      radius: 8,
+      radius: 5.5,
       color: '#FFFFFF',
-      weight: 2,
+      weight: 1.5,
       fillColor: zoneColor,
       fillOpacity: 1,
     })
@@ -190,9 +190,9 @@ export default function MapPage({
 
     if (userCoords) {
       L.circleMarker([userCoords.lat, userCoords.lon], {
-        radius: 9,
+        radius: 6,
         color: '#FFFFFF',
-        weight: 2.5,
+        weight: 2,
         fillColor: '#2563EB',
         fillOpacity: 1,
       })
@@ -214,9 +214,9 @@ export default function MapPage({
       const badgeText = rep.verified ? 'VERIFIED' : 'UNVERIFIED COMMUNITY REPORT';
 
       const marker = L.circleMarker([rep.lat, rep.lon], {
-        radius: 9,
+        radius: 5,
         color: '#FFFFFF',
-        weight: 2,
+        weight: 1.5,
         fillColor: pinColor,
         fillOpacity: 0.95,
       })
