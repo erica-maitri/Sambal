@@ -3,9 +3,13 @@ import {
   Bot,
   CheckSquare,
   GitBranch,
+  HeartPulse,
   MessageSquareText,
   Send,
+  Stethoscope,
   Users,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { askAssistant } from '../api';
 
@@ -18,8 +22,10 @@ const QUICK_QUESTIONS = [
 
 export default function AlertsPage({ playbookData, status, lang }) {
   const [subTab, setSubTab] = useState('checklist');
-  const [phase, setPhase] = useState('during');
+  const [phase, setPhase] = useState('before');
   const [checkedIds, setCheckedIds] = useState({});
+  const [speakingStory, setSpeakingStory] = useState(false);
+
   const [question, setQuestion] = useState('');
   const [answerObj, setAnswerObj] = useState(null);
   const [asking, setAsking] = useState(false);
@@ -36,6 +42,51 @@ export default function AlertsPage({ playbookData, status, lang }) {
   ];
   const doneCount = allSteps.filter((s) => checkedIds[s.id]).length;
   const readinessPct = Math.round((doneCount / allSteps.length) * 100);
+
+  const nbName = isHi ? status.neighbourhood.name_hi : status.neighbourhood.name_en;
+  const heatVal = status.hazards.heat.value;
+  const aqiVal = status.hazards.aqi.value;
+  const rainVal = status.hazards.flood.value;
+
+  const doctorStories = {
+    before: {
+      chapter_en: 'Chapter 1 · Before You Open Your Front Door',
+      chapter_hi: 'अध्याय 1 · घर से निकलने से पहले',
+      story_en: `“Think of today in ${nbName} like packing a small medical shield before a long trip. With ${heatVal}°C feels-like and AQI ${aqiVal}, your lungs and body lose moisture quietly before you feel thirsty. Fill a 2L bottle with ORS, slip an N95 mask in your pocket, and charge your phone—two calm minutes right now prevents an emergency visit later.”`,
+      story_hi: `“${nbName} में आज निकलने से पहले 2 मिनट की तैयारी आपको बड़ी मुसीबत से बचा सकती है। ${heatVal}°C तापमान और AQI ${aqiVal} में शरीर को प्यास लगने से पहले ही पानी की कमी हो सकती है। 2 लीटर पानी व ओआरएस भरें, जेब में N95 मास्क रखें और फोन चार्ज रखें।”`,
+    },
+    during: {
+      chapter_en: 'Chapter 2 · While You Are Outside Today',
+      chapter_hi: 'अध्याय 2 · बाहर रहते समय सावधानी',
+      story_en: `“As a clinic doctor, most heat and breathing emergencies I see happen when people try to ‘push through’ between 12 PM and 3 PM. If your head feels light, you stop sweating, or traffic stalls near waterlogged lanes (${rainVal} mm rain), move into shade immediately, sip cool water slowly, and never wade into unknown water.”`,
+      story_hi: `“एक डॉक्टर के तौर पर मैं देखती हूँ कि ज़्यादातर लू और सांस की समस्याएँ दोपहर 12 से 3 बजे के बीच लापरवाही से होती हैं। अगर हल्का चक्कर आए या पसीना रुक जाए, तो तुरंत छाया में बैठें, थोड़ा-थोड़ा पानी पिएं और जलभराव (${rainVal} mm बारिश) वाले अंडरपास में बिल्कुल न जाएं।”`,
+    },
+    after: {
+      chapter_en: 'Chapter 3 · Back Home & Recovery Check',
+      chapter_hi: 'अध्याय 3 · घर लौटने के बाद देखभाल',
+      story_en: `“Once you are safely indoors, recovery matters just as much. Wash your face and eyes to clear fine dust, drink clean boiled or filtered water after heavy rain, and check on elderly parents or neighbours next door. If anyone stays confused or feverish, dial 108 right away.”`,
+      story_hi: `“सुरक्षित घर लौटने के बाद चेहरे और आँखों को साफ पानी से धोएं ताकि धूल निकल जाए। बारिश के बाद उबला या फ़िल्टर पानी ही पिएं और अपने बुजुर्ग माता-पिता व पड़ोसियों का हाल जरूर पूछें। किसी को तेज बुखार या बेहोशी लगे तो तुरंत 108 पर कॉल करें।”`,
+    },
+  };
+
+  const activeStory = doctorStories[phase];
+
+  const handleSpeakStory = () => {
+    if (!('speechSynthesis' in window)) return;
+    if (speakingStory) {
+      window.speechSynthesis.cancel();
+      setSpeakingStory(false);
+      return;
+    }
+    const text = isHi ? activeStory.story_hi : activeStory.story_en;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = isHi ? 'hi-IN' : 'en-IN';
+    u.onend = () => setSpeakingStory(false);
+    u.onerror = () => setSpeakingStory(false);
+    window.speechSynthesis.cancel();
+    setSpeakingStory(true);
+    window.speechSynthesis.speak(u);
+  };
 
   const toggleStep = (id) => {
     setCheckedIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -69,7 +120,7 @@ export default function AlertsPage({ playbookData, status, lang }) {
             onClick={() => setSubTab('checklist')}
           >
             <CheckSquare size={15} />
-            {isHi ? 'तैयारी बार व गाइड' : 'Readiness & Checklist'}
+            {isHi ? 'डॉक्टर कहानी व गाइड' : 'Doctor Story & Checklist'}
           </button>
           <button
             type="button"
@@ -91,29 +142,50 @@ export default function AlertsPage({ playbookData, status, lang }) {
         <span className="feed-badge">{playbook.primary_hazard.toUpperCase()}</span>
       </div>
 
-      {/* Sub-Page 1: Visual Readiness Bar + Checklist */}
+      {/* Sub-Page 1: Doctor Storytelling Playbook + Interactive Readiness Checklist */}
       {subTab === 'checklist' && (
         <div className="web-grid-2">
           <section className="card">
             <div className="card-head">
-              <div className="card-title">
-                {isHi ? 'आपकी तैयारी प्रगति' : 'Household Readiness Progress'}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 12,
+                    background: 'linear-gradient(135deg, #0D9488, #0284C7)',
+                    display: 'grid',
+                    placeItems: 'center',
+                    color: '#FFFFFF',
+                  }}
+                >
+                  <Stethoscope size={20} />
+                </div>
+                <div>
+                  <div className="card-title">
+                    {isHi ? 'डॉ. आशा की सुरक्षा कहानी' : 'Dr. Asha’s Health Briefing'}
+                  </div>
+                  <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                    {isHi ? 'सरल चिकित्सा मार्गदर्शन' : 'Practical medical guidance in plain words'}
+                  </div>
+                </div>
               </div>
-              <span className="feed-badge">{readinessPct}%</span>
-            </div>
-
-            <div className="gauge-track">
-              <div
-                className="gauge-fill"
-                style={{ width: `${Math.max(5, readinessPct)}%`, background: '#10B981' }}
-              />
+              <button
+                type="button"
+                className="quick-chip"
+                onClick={handleSpeakStory}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+              >
+                {speakingStory ? <VolumeX size={14} /> : <Volume2 size={14} color="#0D9488" />}
+                {speakingStory ? (isHi ? 'रोकें' : 'Stop') : isHi ? 'डॉक्टर को सुनें' : 'Listen'}
+              </button>
             </div>
 
             <div className="tab-row">
               {[
-                { id: 'before', en: 'Before', hi: 'पहले' },
-                { id: 'during', en: 'During', hi: 'दौरान' },
-                { id: 'after', en: 'After', hi: 'बाद में' },
+                { id: 'before', en: '1. Before', hi: '1. पहले' },
+                { id: 'during', en: '2. During', hi: '2. दौरान' },
+                { id: 'after', en: '3. After', hi: '3. बाद में' },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -126,7 +198,41 @@ export default function AlertsPage({ playbookData, status, lang }) {
               ))}
             </div>
 
-            <div style={{ display: 'grid', gap: 10 }}>
+            {/* Doctor Story Bubble */}
+            <div
+              style={{
+                padding: 16,
+                borderRadius: 16,
+                background: 'linear-gradient(135deg, #ECFDF5, #EFF6FF)',
+                border: '1px solid #A7F3D0',
+                display: 'grid',
+                gap: 6,
+              }}
+            >
+              <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#065F46', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <HeartPulse size={14} />
+                {isHi ? activeStory.chapter_hi : activeStory.chapter_en}
+              </div>
+              <p style={{ fontSize: '0.91rem', lineHeight: 1.55, color: '#0F172A' }}>
+                {isHi ? activeStory.story_hi : activeStory.story_en}
+              </p>
+            </div>
+
+            <div className="card-head" style={{ marginTop: 4 }}>
+              <span style={{ fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-muted)' }}>
+                {isHi ? 'इस चरण के कदम पूरे करें' : 'Tick Steps in This Chapter'}
+              </span>
+              <span className="feed-badge">{readinessPct}% {isHi ? 'तैयार' : 'Ready'}</span>
+            </div>
+
+            <div className="gauge-track">
+              <div
+                className="gauge-fill"
+                style={{ width: `${Math.max(5, readinessPct)}%`, background: '#10B981' }}
+              />
+            </div>
+
+            <div style={{ display: 'grid', gap: 8 }}>
               {steps.map((step) => (
                 <label key={step.id} className="check-item">
                   <input
@@ -137,7 +243,7 @@ export default function AlertsPage({ playbookData, status, lang }) {
                   />
                   <span
                     style={{
-                      fontSize: '0.92rem',
+                      fontSize: '0.9rem',
                       textDecoration: checkedIds[step.id] ? 'line-through' : 'none',
                       opacity: checkedIds[step.id] ? 0.55 : 1,
                     }}
@@ -152,7 +258,7 @@ export default function AlertsPage({ playbookData, status, lang }) {
           <section className="card">
             <div className="card-head">
               <div className="card-title">
-                {isHi ? 'संवेदनशील समूहों की सुरक्षा' : 'Care for Vulnerable Groups'}
+                {isHi ? 'परिवार के लिए डॉक्टर के विशेष निर्देश' : 'Doctor’s Care Notes by Group'}
               </div>
               <Users size={18} color="#F59E0B" />
             </div>
@@ -165,7 +271,7 @@ export default function AlertsPage({ playbookData, status, lang }) {
                     padding: 16,
                     borderRadius: 14,
                     background: 'var(--bg-subtle)',
-                    borderLeft: '4px solid #2563EB',
+                    borderLeft: '4px solid #0D9488',
                   }}
                 >
                   <div style={{ fontWeight: 800, marginBottom: 4 }}>

@@ -20,14 +20,16 @@ import {
   LinearScale,
   LineElement,
   PointElement,
+  RadialLinearScale,
   Tooltip,
 } from 'chart.js';
-import { Bar, Line } from 'react-chartjs-2';
+import { Bar, Line, Radar } from 'react-chartjs-2';
 import Climate3DVisual from '../components/Climate3DVisual';
 
 ChartJS.register(
   CategoryScale,
   LinearScale,
+  RadialLinearScale,
   BarElement,
   PointElement,
   LineElement,
@@ -132,6 +134,29 @@ export default function HomePage({
   const activeIdx = selectedIdx !== null && selectedIdx < rawSeries.length ? selectedIdx : peakIdx;
   const activeVal = rawSeries[activeIdx];
   const activeSev = activeVal !== undefined ? getMetricSeverity(activeVal) : null;
+
+  const drainageScore =
+    status.neighbourhood.drainage_sensitivity === 'high'
+      ? 78
+      : status.neighbourhood.drainage_sensitivity === 'medium'
+      ? 50
+      : 25;
+
+  const radarData = {
+    labels: isHi
+      ? ['गर्मी', 'वायु AQI', 'बारिश/बाढ़', 'जल निकासी', 'सक्रिय कदम']
+      : ['Heat', 'Air AQI', 'Rain/Flood', 'Drainage', 'Readiness'],
+    datasets: [
+      {
+        label: nbName,
+        data: [heatPct, aqiPct, floodPct, drainageScore, Math.min(100, status.actions.length * 25)],
+        backgroundColor: 'rgba(16, 185, 129, 0.22)',
+        borderColor: '#059669',
+        pointBackgroundColor: '#059669',
+        borderWidth: 2,
+      },
+    ],
+  };
 
   const chartData = rawSeries.length
     ? {
@@ -360,43 +385,63 @@ export default function HomePage({
 
         <section className="card">
           <div className="card-head">
-            <div className="card-title">{isHi ? '8 घंटे का इंटरैक्टिव ग्राफ़' : 'Interactive 8h Trend'}</div>
+            <div className="card-title">
+              {chartType === 'radar'
+                ? isHi
+                  ? '360° बहु-खतरा रडार ग्राफ़'
+                  : '360° Multi-Hazard Radar'
+                : isHi
+                ? '8 घंटे का इंटरैक्टिव ग्राफ़'
+                : 'Interactive 8h Trend'}
+            </div>
             <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+              {chartType !== 'radar' &&
+                [
+                  { id: 'heat', label: 'Heat' },
+                  { id: 'aqi', label: 'AQI' },
+                  { id: 'flood', label: 'Rain' },
+                ].map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className="quick-chip"
+                    style={
+                      chartMetric === m.id
+                        ? { background: '#0F2147', color: '#FFFFFF', borderColor: '#0F2147' }
+                        : {}
+                    }
+                    onClick={() => {
+                      setChartMetric(m.id);
+                      setSelectedIdx(null);
+                    }}
+                  >
+                    {m.label}
+                  </button>
+                ))}
               {[
-                { id: 'heat', label: 'Heat' },
-                { id: 'aqi', label: 'AQI' },
-                { id: 'flood', label: 'Rain' },
-              ].map((m) => (
+                { id: 'bar', label: 'Bar' },
+                { id: 'line', label: 'Area' },
+                { id: 'radar', label: 'Radar' },
+              ].map((t) => (
                 <button
-                  key={m.id}
+                  key={t.id}
                   type="button"
                   className="quick-chip"
                   style={
-                    chartMetric === m.id
-                      ? { background: '#0F2147', color: '#FFFFFF', borderColor: '#0F2147' }
+                    chartType === t.id
+                      ? { background: '#EFF6FF', color: '#2563EB', borderColor: '#2563EB' }
                       : {}
                   }
-                  onClick={() => {
-                    setChartMetric(m.id);
-                    setSelectedIdx(null);
-                  }}
+                  onClick={() => setChartType(t.id)}
                 >
-                  {m.label}
+                  {t.label}
                 </button>
               ))}
-              <button
-                type="button"
-                className="quick-chip"
-                style={{ background: '#EFF6FF', color: '#2563EB', borderColor: '#BFDBFE' }}
-                onClick={() => setChartType((t) => (t === 'bar' ? 'line' : 'bar'))}
-              >
-                {chartType === 'bar' ? 'Area' : 'Bar'}
-              </button>
             </div>
           </div>
 
           {chartData && (
-            <div style={{ height: 150 }}>
+            <div style={{ height: 165 }}>
               {chartType === 'bar' ? (
                 <Bar
                   data={chartData}
@@ -423,7 +468,7 @@ export default function HomePage({
                     },
                   }}
                 />
-              ) : (
+              ) : chartType === 'line' ? (
                 <Line
                   data={chartData}
                   options={{
@@ -449,11 +494,28 @@ export default function HomePage({
                     },
                   }}
                 />
+              ) : (
+                <Radar
+                  data={radarData}
+                  options={{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                      r: {
+                        min: 0,
+                        max: 100,
+                        ticks: { display: false },
+                        pointLabels: { color: '#334155', font: { size: 11, weight: '700' } },
+                      },
+                    },
+                  }}
+                />
               )}
             </div>
           )}
 
-          {activeSev && (
+          {chartType === 'radar' ? (
             <div
               style={{
                 display: 'flex',
@@ -462,31 +524,54 @@ export default function HomePage({
                 gap: 8,
                 padding: '8px 12px',
                 borderRadius: 12,
-                background: 'var(--bg-subtle)',
+                background: '#ECFDF5',
                 fontSize: '0.78rem',
               }}
             >
               <span>
-                <strong>
-                  {selectedIdx !== null
-                    ? isHi
-                      ? 'चयनित समय:'
-                      : 'Selected:'
-                    : isHi
-                    ? 'आज का चरम:'
-                    : 'Peak Hour:'}{' '}
-                  {trendLabels[activeIdx]}
-                </strong>{' '}
-                · {activeVal}
-                {chartMetric === 'heat' ? '°C' : chartMetric === 'flood' ? ' mm' : ' AQI'}
+                <strong>{isHi ? 'बहु-खतरा संतुलन:' : '360° Area Footprint:'}</strong>{' '}
+                {isHi ? 'गर्मी, AQI, बाढ़ व जल निकासी तुलना' : 'Compares Heat, AQI, Rain & Drainage together'}
               </span>
-              <span
-                className="feed-badge"
-                style={{ background: activeSev.color, color: '#FFFFFF' }}
-              >
-                {activeSev.label}
+              <span className="feed-badge" style={{ background: '#059669', color: '#FFFFFF' }}>
+                {risk.toUpperCase()}
               </span>
             </div>
+          ) : (
+            activeSev && (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  padding: '8px 12px',
+                  borderRadius: 12,
+                  background: 'var(--bg-subtle)',
+                  fontSize: '0.78rem',
+                }}
+              >
+                <span>
+                  <strong>
+                    {selectedIdx !== null
+                      ? isHi
+                        ? 'चयनित समय:'
+                        : 'Selected:'
+                      : isHi
+                      ? 'आज का चरम:'
+                      : 'Peak Hour:'}{' '}
+                    {trendLabels[activeIdx]}
+                  </strong>{' '}
+                  · {activeVal}
+                  {chartMetric === 'heat' ? '°C' : chartMetric === 'flood' ? ' mm' : ' AQI'}
+                </span>
+                <span
+                  className="feed-badge"
+                  style={{ background: activeSev.color, color: '#FFFFFF' }}
+                >
+                  {activeSev.label}
+                </span>
+              </div>
+            )
           )}
         </section>
       </div>
