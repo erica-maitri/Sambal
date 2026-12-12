@@ -121,11 +121,11 @@ export default function AlertsPage({ playbookData, status, lang }) {
             style={{
               padding: 14,
               borderRadius: 12,
-              background: '#08101d',
-              border: '1px dashed rgba(255,255,255,0.22)',
+              background: '#f8fafc',
+              border: '1px dashed #94a3b8',
               fontFamily: 'monospace',
               fontSize: '0.85rem',
-              color: '#6EF3E4',
+              color: '#0f766e',
             }}
           >
             {isHi ? sms_preview_hi : sms_preview_en}

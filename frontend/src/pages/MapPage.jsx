@@ -81,9 +81,12 @@ export default function MapPage({
       attributionControl: false,
     }).setView([28.6353, 77.225], 13);
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      maxZoom: 18,
-    }).addTo(map);
+    L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      {
+        maxZoom: 18,
+      }
+    ).addTo(map);
 
     layerGroupRef.current = L.layerGroup().addTo(map);
     mapInstanceRef.current = map;
@@ -275,7 +278,9 @@ export default function MapPage({
         </div>
 
         {gpsStatus && (
-          <p style={{ fontSize: '0.82rem', color: '#6EF3E4', marginBottom: 10 }}>{gpsStatus}</p>
+          <p style={{ fontSize: '0.82rem', color: '#0d9488', fontWeight: 600, marginBottom: 10 }}>
+            {gpsStatus}
+          </p>
         )}
 
         <div ref={mapContainerRef} className="map-box" />

@@ -208,7 +208,7 @@ export default function HomePage({ status, lang, onNavigate }) {
               href={whatsappUrl}
               target="_blank"
               rel="noreferrer"
-              style={{ borderColor: 'rgba(18, 184, 166, 0.5)', color: '#6EF3E4' }}
+              style={{ borderColor: '#0d9488', color: '#0f766e', background: '#f0fdfa' }}
             >
               <Share2 size={15} />
               WhatsApp
@@ -272,7 +272,7 @@ export default function HomePage({ status, lang, onNavigate }) {
                 marginTop: 16,
                 padding: 16,
                 borderRadius: 14,
-                background: 'rgba(8, 16, 29, 0.55)',
+                background: '#f8fafc',
                 border: '1px solid var(--border-subtle)',
               }}
             >
@@ -293,10 +293,10 @@ export default function HomePage({ status, lang, onNavigate }) {
                     maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: {
-                      x: { ticks: { color: '#98ABC4', maxTicksLimit: 6 }, grid: { display: false } },
+                      x: { ticks: { color: '#475569', maxTicksLimit: 6 }, grid: { display: false } },
                       y: {
-                        ticks: { color: '#98ABC4' },
-                        grid: { color: 'rgba(255,255,255,0.06)' },
+                        ticks: { color: '#475569' },
+                        grid: { color: 'rgba(15, 23, 42, 0.08)' },
                       },
                     },
                   }}
