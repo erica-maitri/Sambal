@@ -60,8 +60,10 @@ export default function MapPage({
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const layerGroupRef = useRef(null);
+  const tileLayerRef = useRef(null);
 
   const [subTab, setSubTab] = useState('map');
+  const [tileMode, setTileMode] = useState('street');
   const [reportType, setReportType] = useState('incident');
   const [category, setCategory] = useState('waterlogging');
   const [note, setNote] = useState('');
@@ -88,11 +90,13 @@ export default function MapPage({
     const map = L.map(mapContainerRef.current, {
       zoomControl: true,
       attributionControl: false,
+      minZoom: 10,
+      maxZoom: 17,
     }).setView([nb?.lat || 28.6353, nb?.lon || 77.225], 13);
 
-    L.tileLayer(
+    tileLayerRef.current = L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-      { maxZoom: 18 }
+      { maxNativeZoom: 16, maxZoom: 17 }
     ).addTo(map);
 
     layerGroupRef.current = L.layerGroup().addTo(map);
@@ -101,8 +105,27 @@ export default function MapPage({
     return () => {
       map.remove();
       mapInstanceRef.current = null;
+      tileLayerRef.current = null;
     };
   }, [subTab, nb?.lat, nb?.lon]);
+
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || subTab !== 'map') return;
+    if (tileLayerRef.current) {
+      map.removeLayer(tileLayerRef.current);
+    }
+    const url =
+      tileMode === 'satellite'
+        ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+        : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
+    const nativeMax = tileMode === 'satellite' ? 17 : 16;
+    tileLayerRef.current = L.tileLayer(url, {
+      maxNativeZoom: nativeMax,
+      maxZoom: 17,
+    }).addTo(map);
+    tileLayerRef.current.bringToBack();
+  }, [tileMode, subTab]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
@@ -304,7 +327,22 @@ export default function MapPage({
               <MapPin size={18} color="#2563EB" />
               <span className="card-title">{isHi ? nb.name_hi : nb.name_en}</span>
             </div>
-            <span className={`risk-badge badge-${status.overall_risk}`}>{status.overall_risk}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <button
+                type="button"
+                className="quick-chip"
+                onClick={() => setTileMode((m) => (m === 'street' ? 'satellite' : 'street'))}
+              >
+                {tileMode === 'street'
+                  ? isHi
+                    ? 'सैटेलाइट'
+                    : 'Satellite'
+                  : isHi
+                  ? 'सड़क मैप'
+                  : 'Street'}
+              </button>
+              <span className={`risk-badge badge-${status.overall_risk}`}>{status.overall_risk}</span>
+            </div>
           </div>
 
           <div ref={mapContainerRef} className="map-box" />
