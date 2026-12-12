@@ -1,232 +1,256 @@
 import { useState } from 'react';
-import { Activity, AlertCircle, CheckCircle2, PhoneCall, ShieldAlert } from 'lucide-react';
+import { CheckCircle2, Flag, PhoneCall, ShieldAlert } from 'lucide-react';
 
-const TRIAGE_BY_HAZARD = {
-  heat: [
-    {
-      id: 'commute',
-      label_en: 'Stepping Out',
-      label_hi: 'बाहर निकलना',
-      severity: 'Moderate',
-      color: '#F59E0B',
-      protocol_en: 'Carry 1L+ ORS water, wear light cotton & avoid direct sun 12–3 PM.',
-      protocol_hi: '1 लीटर ORS पानी साथ रखें, हल्के सूती कपड़े पहनें और 12–3 बजे धूप से बचें।',
-      helpline: '1077',
-    },
-    {
-      id: 'dizzy',
-      label_en: 'Dizzy / No Sweat',
-      label_hi: 'चक्कर / पसीना रुकना',
-      severity: 'Urgent',
-      color: '#EF4444',
-      protocol_en: 'Move to shade immediately, loosen clothes, wet cloth on neck & sip ORS slowly.',
-      protocol_hi: 'तुरंत छाया में जाएं, कपड़े ढीले करें, गर्दन पर गीला कपड़ा रखें और धीरे-धीरे ORS पिएं।',
-      helpline: '108',
-    },
-    {
-      id: 'home',
-      label_en: 'Elderly / Kids Indoors',
-      label_hi: 'बुजुर्ग व बच्चे घर पर',
-      severity: 'Preventive',
-      color: '#10B981',
-      protocol_en: 'Close sunlit curtains, keep cross-ventilation on, check hydration every 2 hours.',
-      protocol_hi: 'धूप वाली खिड़कियों पर पर्दे लगाएं और हर 2 घंटे में पानी पिलाएं।',
-      helpline: '1916',
-    },
-  ],
-  flood: [
-    {
-      id: 'route',
-      label_en: 'Waterlogged Road',
-      label_hi: 'सड़क पर जलभराव',
-      severity: 'Urgent',
-      color: '#EF4444',
-      protocol_en: 'Never enter submerged underpasses or walk near electric poles; take elevated bypass.',
-      protocol_hi: 'जलमग्न अंडरपास या बिजली के खंभों के पास न जाएं; ऊंचा वैकल्पिक मार्ग लें।',
-      helpline: '1800-11-0093',
-    },
-    {
-      id: 'power',
-      label_en: 'Water Entering Home',
-      label_hi: 'घर में पानी भरना',
-      severity: 'Urgent',
-      color: '#EF4444',
-      protocol_en: 'Switch off main electrical breaker, move IDs & meds higher, keep phone charged.',
-      protocol_hi: 'मुख्य बिजली स्विच बंद करें, जरूरी दस्तावेज व दवाइयाँ ऊपर रखें और फोन चार्ज रखें।',
-      helpline: '1077',
-    },
-    {
-      id: 'after',
-      label_en: 'Post-Rain Water',
-      label_hi: 'बारिश के बाद पानी',
-      severity: 'Caution',
-      color: '#F59E0B',
-      protocol_en: 'Boil or filter tap water before drinking and report blocked drains to MCD.',
-      protocol_hi: 'पीने से पहले पानी उबालें या फ़िल्टर करें और बंद नालों की सूचना MCD को दें।',
-      helpline: '155305',
-    },
-  ],
-  aqi: [
-    {
-      id: 'outdoor',
-      label_en: 'Outdoor Commute',
-      label_hi: 'बाहर सफर करना',
-      severity: 'Moderate',
-      color: '#F59E0B',
-      protocol_en: 'Wear a snug N95/KN95 mask; avoid roadside jogging or cycling during peak traffic.',
-      protocol_hi: 'सही फिट वाला N95 मास्क पहनें और भीड़भाड़ वाली सड़कों पर व्यायाम न करें।',
-      helpline: '1077',
-    },
-    {
-      id: 'breath',
-      label_en: 'Wheezing / Cough',
-      label_hi: 'सांस फूलना / खांसी',
-      severity: 'Urgent',
-      color: '#EF4444',
-      protocol_en: 'Stay indoors with windows sealed, use prescribed inhaler, rinse eyes & face.',
-      protocol_hi: 'खिड़कियां बंद कर अंदर रहें, इनहेलर पास रखें और आँखें-चेहरा साफ पानी से धोएं।',
-      helpline: '108',
-    },
-    {
-      id: 'indoor',
-      label_en: 'Indoor Air Care',
-      label_hi: 'घर के अंदर सुरक्षा',
-      severity: 'Preventive',
-      color: '#10B981',
-      protocol_en: 'Wet-mop floors instead of dry sweeping and keep children & seniors indoors at peak smog.',
-      protocol_hi: 'सूखी झाड़ू की जगह गीला पोंछा लगाएं और धुंध के समय बच्चों व बुजुर्गों को अंदर रखें।',
-      helpline: '112',
-    },
-  ],
+const JOURNEY_BY_HAZARD = {
+  heat: {
+    badge: 'HEATWAVE ROUTE',
+    stations: [
+      {
+        num: '01',
+        phase: 'before',
+        title_en: 'THE MORNING PREP',
+        title_hi: 'सुबह की तैयारी',
+        desc_en: 'Dehydration starts before thirst. Two minutes at home prevents a clinic trip.',
+        desc_hi: 'प्यास लगने से पहले शरीर में पानी कम होने लगता है। घर पर 2 मिनट की तैयारी बचाव करती है।',
+        unprepared_en: ['Empty bag', 'Dark tight shirt', 'Phone at 20%'],
+        unprepared_hi: ['खाली बैग', 'गहरे रंग के कपड़े', 'कम बैटरी'],
+        ready_en: ['2L Water + ORS', 'Light cotton + cap', 'Phone + 1077 saved'],
+        ready_hi: ['2 लीटर पानी + ORS', 'हल्के सूती कपड़े', 'चार्ज फोन + 1077'],
+      },
+      {
+        num: '02',
+        phase: 'during',
+        title_en: '12 PM – 3 PM DANGER ZONE',
+        title_hi: 'दोपहर 12–3 बजे का खतरा',
+        desc_en: 'Peak radiant heat hits concrete roads hardest. Step into shade every 45 mins.',
+        desc_hi: 'दोपहर की सीधी धूप सड़कों पर सबसे खतरनाक होती है। हर 45 मिनट में छाया में रुकें।',
+        sos: '108',
+        sosLabel_en: 'Heatstroke / Dizzy? Call 108',
+        sosLabel_hi: 'चक्कर / लू लगे? 108 डायल करें',
+      },
+      {
+        num: '03',
+        phase: 'after',
+        title_en: 'EVENING RECOVERY CHECK',
+        title_hi: 'शाम को स्वास्थ्य जांच',
+        desc_en: 'Cool down slowly with water and check on elderly parents & outdoor workers nearby.',
+        desc_hi: 'धीरे-धीरे पानी पिएं और घर के बुजुर्गों व आसपास के कामगारों का हाल पूछें।',
+      },
+    ],
+  },
+  flood: {
+    badge: 'MONSOON FLOOD ROUTE',
+    stations: [
+      {
+        num: '01',
+        phase: 'before',
+        title_en: 'WATERPROOF PACKING',
+        title_hi: 'बारिश से पहले पैकिंग',
+        desc_en: 'Power cuts and stalled traffic hit fast once drains overflow.',
+        desc_hi: 'नाले भरने पर बिजली और यातायात तुरंत प्रभावित होते हैं।',
+        unprepared_en: ['Loose paper IDs', 'Dead power bank', 'No route check'],
+        unprepared_hi: ['खुले दस्तावेज़', 'बिना पावर बैंक', 'रास्ता नहीं देखा'],
+        ready_en: ['Waterproof ID pouch', 'Charged power bank', 'Checked Map pins'],
+        ready_hi: ['वाटरप्रूफ पाउच', 'चार्ज पावर बैंक', 'मैप पिन देखा'],
+      },
+      {
+        num: '02',
+        phase: 'during',
+        title_en: 'UNDERPASS & WIRE ALERT',
+        title_hi: 'अंडरपास व बिजली चेतावनी',
+        desc_en: 'Six inches of moving water can stall vehicles. Never wade near electric poles.',
+        desc_hi: 'थोड़ा भी तेज पानी वाहन बंद कर सकता है। बिजली के खंभों के पास न जाएं।',
+        sos: '1800-11-0093',
+        sosLabel_en: 'Waterlogging? Flood Control',
+        sosLabel_hi: 'जलभराव? बाढ़ नियंत्रण कॉल करें',
+      },
+      {
+        num: '03',
+        phase: 'after',
+        title_en: 'CLEAN WATER & DRAIN REPORT',
+        title_hi: 'साफ पानी व नाला रिपोर्ट',
+        desc_en: 'Boil or filter drinking water after heavy rain and report blocked drains.',
+        desc_hi: 'बारिश के बाद उबला या फ़िल्टर पानी पिएं और बंद नालों की रिपोर्ट करें।',
+      },
+    ],
+  },
+  aqi: {
+    badge: 'SMOG & AIR ROUTE',
+    stations: [
+      {
+        num: '01',
+        phase: 'before',
+        title_en: 'SEAL & MASK CHECK',
+        title_hi: 'मास्क व खिड़की जांच',
+        desc_en: 'Fine PM2.5 particles bypass cloth scarves—fit a snug N95 before stepping out.',
+        desc_hi: 'सामान्य कपड़ा बारीक धूल नहीं रोकता—बाहर निकलने से पहले सही N95 मास्क पहनें।',
+        unprepared_en: ['No mask', 'Morning run planned', 'Windows wide open'],
+        unprepared_hi: ['बिना मास्क', 'सुबह की दौड़', 'खिड़कियां खुली'],
+        ready_en: ['Snug N95/KN95', 'Indoor stretch only', 'Windows shut at peak'],
+        ready_hi: ['सही N95 मास्क', 'घर के अंदर व्यायाम', 'पीक समय खिड़की बंद'],
+      },
+      {
+        num: '02',
+        phase: 'during',
+        title_en: 'HIGH-TRAFFIC AVOIDANCE',
+        title_hi: 'प्रदूषित सड़कों से बचाव',
+        desc_en: 'Arterial intersections carry 2–3x roadside dust. Keep inhalers handy for kids/seniors.',
+        desc_hi: 'मुख्य चौराहों पर धूल अधिक होती है। बच्चों व बुजुर्गों के लिए इनहेलर साथ रखें।',
+        sos: '108',
+        sosLabel_en: 'Breathing Trouble? Call 108',
+        sosLabel_hi: 'सांस में तकलीफ? 108 कॉल करें',
+      },
+      {
+        num: '03',
+        phase: 'after',
+        title_en: 'INDOOR WASH & WET MOP',
+        title_hi: 'घर लौटकर सफाई',
+        desc_en: 'Rinse face and eyes with clean water and wet-mop floors instead of dry sweeping.',
+        desc_hi: 'चेहरा व आँखें साफ पानी से धोएं और झाड़ू की जगह गीला पोंछा लगाएं।',
+      },
+    ],
+  },
 };
 
 export default function StorySceneVisual({
   hazard = 'heat',
-  phase = 'before',
   neighbourhoodName,
+  localNote,
   metricText,
   lang = 'en',
+  checkedIds = {},
+  onToggleStep,
+  allPhaseSteps = {},
 }) {
-  const scenarios = TRIAGE_BY_HAZARD[hazard] || TRIAGE_BY_HAZARD.heat;
-  const [selectedId, setSelectedId] = useState(scenarios[0].id);
+  const [preparedMode, setPreparedMode] = useState(true);
   const isHi = lang === 'hi';
-
-  const active = scenarios.find((s) => s.id === selectedId) || scenarios[0];
-
-  const headerGrad =
-    hazard === 'flood'
-      ? 'linear-gradient(135deg, #0F2147, #0284C7)'
-      : hazard === 'aqi'
-      ? 'linear-gradient(135deg, #0F2147, #334155)'
-      : 'linear-gradient(135deg, #0F2147, #0D9488)';
+  const journey = JOURNEY_BY_HAZARD[hazard] || JOURNEY_BY_HAZARD.heat;
 
   return (
-    <div
-      style={{
-        borderRadius: 18,
-        overflow: 'hidden',
-        border: '1px solid var(--border-light)',
-        background: '#FFFFFF',
-        boxShadow: '0 8px 22px rgba(15, 23, 42, 0.06)',
-      }}
-    >
-      {/* Sleek Executive Triage Header */}
-      <div
-        style={{
-          background: headerGrad,
-          color: '#FFFFFF',
-          padding: '14px 16px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 8,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Activity size={17} color="#6EE7B7" />
-          <strong style={{ fontSize: '0.84rem' }}>
-            {isHi ? 'तुरंत स्थिति चुनें' : 'Interactive Situation Triage'} · {neighbourhoodName}
-          </strong>
+    <div className="playbook-board">
+      {/* Board-Game Winding Header (react.gg Inspired) */}
+      <div className="board-top">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span className="start-flag">
+            <Flag size={13} />
+            START
+          </span>
+          <div>
+            <div style={{ fontWeight: 800, fontSize: '0.96rem', color: '#FFFFFF' }}>
+              {neighbourhoodName} · {journey.badge}
+            </div>
+            <div style={{ fontSize: '0.75rem', color: '#94A3B8' }}>
+              {isHi ? 'स्क्रॉल करें और हर चरण पूरा करें' : 'Scroll the safety track & test each step'} · {metricText}
+            </div>
+          </div>
         </div>
-        <span
-          style={{
-            background: 'rgba(255,255,255,0.16)',
-            padding: '3px 10px',
-            borderRadius: 999,
-            fontSize: '0.73rem',
-            fontWeight: 800,
-          }}
-        >
-          {phase.toUpperCase()} · {metricText}
-        </span>
       </div>
 
-      {/* Interactive Situation Buttons */}
-      <div style={{ padding: 14, display: 'grid', gap: 12 }}>
-        <div className="tab-row">
-          {scenarios.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`tab-btn ${active.id === item.id ? 'active' : ''}`}
-              onClick={() => setSelectedId(item.id)}
-              style={{ fontSize: '0.77rem', minHeight: 38 }}
-            >
-              {isHi ? item.label_hi : item.label_en}
-            </button>
-          ))}
-        </div>
+      {/* Scrollable Winding Track Container */}
+      <div className="board-scroll-area">
+        {/* Winding Track Line */}
+        <div className="winding-track">
+          {journey.stations.map((st, idx) => {
+            const phaseTasks = allPhaseSteps[st.phase] || [];
+            return (
+              <div
+                key={st.num}
+                className={`track-stop ${idx % 2 === 1 ? 'stop-right' : 'stop-left'}`}
+              >
+                <div className="track-node-row">
+                  <span className="track-num-circle">{st.num}</span>
+                  <span className="track-station-label">
+                    {isHi ? st.title_hi : st.title_en}
+                  </span>
+                </div>
 
-        {/* Active Clinical Protocol Card */}
-        <div
-          style={{
-            padding: '13px 15px',
-            borderRadius: 14,
-            background: '#F8FAFC',
-            border: `1.5px solid ${active.color}`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            flexWrap: 'wrap',
-          }}
-        >
-          <div style={{ flex: 1, minWidth: 200 }}>
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                fontSize: '0.72rem',
-                fontWeight: 800,
-                color: active.color,
-                textTransform: 'uppercase',
-                marginBottom: 4,
-              }}
-            >
-              {active.severity === 'Urgent' ? (
-                <ShieldAlert size={13} />
-              ) : active.severity === 'Preventive' ? (
-                <CheckCircle2 size={13} />
-              ) : (
-                <AlertCircle size={13} />
-              )}
-              {active.severity} {isHi ? 'प्रोटोकॉल' : 'Protocol'}
-            </div>
-            <p style={{ fontSize: '0.88rem', fontWeight: 600, color: '#0F172A' }}>
-              {isHi ? active.protocol_hi : active.protocol_en}
-            </p>
+                <div className="track-card">
+                  <p style={{ fontSize: '0.88rem', color: '#E2E8F0', lineHeight: 1.45 }}>
+                    {isHi ? st.desc_hi : st.desc_en}
+                  </p>
+
+                  {/* Station 01 Tactile Switch (Traditional vs Sambal Ready, react.gg style!) */}
+                  {st.unprepared_en && (
+                    <div className="tactile-box">
+                      <div className="tactile-columns">
+                        {(preparedMode
+                          ? isHi
+                            ? st.ready_hi
+                            : st.ready_en
+                          : isHi
+                          ? st.unprepared_hi
+                          : st.unprepared_en
+                        ).map((item) => (
+                          <span
+                            key={item}
+                            className={`tactile-pill ${preparedMode ? 'ready' : 'unprep'}`}
+                          >
+                            {preparedMode ? '✓ ' : '✕ '}
+                            {item}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div className="tactile-switch-row">
+                        <span style={{ fontSize: '0.73rem', color: !preparedMode ? '#FCA5A5' : '#94A3B8' }}>
+                          {isHi ? 'बिना तैयारी' : 'Unprepared'}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="Toggle preparedness comparison"
+                          className={`tactile-switch ${preparedMode ? 'on' : ''}`}
+                          onClick={() => setPreparedMode((v) => !v)}
+                        >
+                          <span className="tactile-knob" />
+                        </button>
+                        <span style={{ fontSize: '0.73rem', color: preparedMode ? '#6EE7B7' : '#94A3B8', fontWeight: 700 }}>
+                          {isHi ? 'संबल तैयार' : 'Sambal Ready'}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Station 02 Local Note + Emergency Call */}
+                  {st.sos && (
+                    <div className="station-alert-strip">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.78rem', color: '#FDE68A' }}>
+                        <ShieldAlert size={14} />
+                        <span>{localNote}</span>
+                      </div>
+                      <a href={`tel:${st.sos}`} className="station-sos-btn">
+                        <PhoneCall size={13} />
+                        {isHi ? st.sosLabel_hi : st.sosLabel_en}
+                      </a>
+                    </div>
+                  )}
+
+                  {/* Checkboxes for this phase */}
+                  {phaseTasks.length > 0 && (
+                    <div style={{ display: 'grid', gap: 6, marginTop: 4 }}>
+                      {phaseTasks.map((task) => {
+                        const done = !!checkedIds[task.id];
+                        return (
+                          <button
+                            key={task.id}
+                            type="button"
+                            onClick={() => onToggleStep(task.id)}
+                            className={`station-check-btn ${done ? 'done' : ''}`}
+                          >
+                            <CheckCircle2 size={15} color={done ? '#34D399' : '#64748B'} />
+                            <span>{isHi ? task.text_hi : task.text_en}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+
+          <div className="finish-badge">
+            {isHi ? '✓ सुरक्षित घर वापसी लक्ष्य' : '✓ GOAL: SAFE & INFORMED DAY'}
           </div>
-
-          <a
-            href={`tel:${active.helpline}`}
-            className="call-pill"
-            style={{ background: active.color }}
-          >
-            <PhoneCall size={14} />
-            {active.helpline}
-          </a>
         </div>
       </div>
     </div>

@@ -174,11 +174,8 @@ export default function HomePage({
               chartType === 'bar'
                 ? rawSeries.map((v) => getMetricSeverity(v).color)
                 : 'rgba(37, 99, 235, 0.16)',
-            borderColor:
-              chartType === 'bar'
-                ? rawSeries.map((_, i) => (i === activeIdx ? '#2563EB' : 'transparent'))
-                : '#2563EB',
-            borderWidth: chartType === 'bar' ? 2.5 : 2,
+            borderColor: chartType === 'bar' ? 'transparent' : '#2563EB',
+            borderWidth: chartType === 'bar' ? 0 : 2,
             pointBackgroundColor: rawSeries.map((v) => getMetricSeverity(v).color),
             pointRadius: rawSeries.map((_, i) => (i === activeIdx ? 6 : 4)),
             pointHoverRadius: 7,
