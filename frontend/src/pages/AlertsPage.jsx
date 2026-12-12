@@ -58,166 +58,168 @@ export default function AlertsPage({ playbookData, status, lang }) {
   };
 
   return (
-    <>
-      {/* Step-by-Step Playbook */}
-      <section className="card">
-        <div className="badge-row" style={{ marginBottom: 12 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <ShieldCheck size={18} color="#12B8A6" />
-            <strong>{isHi ? 'चरण-दर-चरण सुरक्षा गाइड' : 'Step-by-Step Action Playbook'}</strong>
+    <div className="web-grid-equal">
+      {/* Left Column: Playbook + SMS Preview */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <section className="card">
+          <div className="badge-row" style={{ marginBottom: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <ShieldCheck size={19} color="#12B8A6" />
+              <strong>{isHi ? 'चरण-दर-चरण सुरक्षा गाइड' : 'Step-by-Step Action Playbook'}</strong>
+            </div>
+            <span className="feed-badge">{playbook.primary_hazard.toUpperCase()}</span>
           </div>
-          <span className="feed-badge">{playbook.primary_hazard.toUpperCase()}</span>
-        </div>
 
-        <div className="tab-row" style={{ marginBottom: 12 }}>
-          {[
-            { id: 'before', en: 'Before', hi: 'पहले' },
-            { id: 'during', en: 'During', hi: 'दौरान' },
-            { id: 'after', en: 'After', hi: 'बाद में' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              className={`tab-btn ${phase === tab.id ? 'active' : ''}`}
-              onClick={() => setPhase(tab.id)}
-            >
-              {isHi ? tab.hi : tab.en}
-            </button>
-          ))}
-        </div>
-
-        <div className="action-list">
-          {steps.map((step) => (
-            <label key={step.id} className="check-item">
-              <input
-                type="checkbox"
-                className="check-box"
-                checked={!!checkedIds[step.id]}
-                onChange={() => toggleStep(step.id)}
-              />
-              <span
-                style={{
-                  fontSize: '0.93rem',
-                  textDecoration: checkedIds[step.id] ? 'line-through' : 'none',
-                  opacity: checkedIds[step.id] ? 0.6 : 1,
-                }}
+          <div className="tab-row" style={{ marginBottom: 14 }}>
+            {[
+              { id: 'before', en: 'Before', hi: 'पहले' },
+              { id: 'during', en: 'During', hi: 'दौरान' },
+              { id: 'after', en: 'After', hi: 'बाद में' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                className={`tab-btn ${phase === tab.id ? 'active' : ''}`}
+                onClick={() => setPhase(tab.id)}
               >
-                {isHi ? step.text_hi : step.text_en}
-              </span>
-            </label>
-          ))}
-        </div>
-      </section>
+                {isHi ? tab.hi : tab.en}
+              </button>
+            ))}
+          </div>
 
-      {/* Grounded AI Decision Assistant */}
-      <section className="card" style={{ display: 'grid', gap: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Bot size={18} color="#12B8A6" />
-          <strong>
-            {isHi ? 'संबल सहायक (तुरंत सवाल पूछें)' : 'Sambal Assistant (Grounded Advice)'}
-          </strong>
-        </div>
+          <div className="action-list">
+            {steps.map((step) => (
+              <label key={step.id} className="check-item">
+                <input
+                  type="checkbox"
+                  className="check-box"
+                  checked={!!checkedIds[step.id]}
+                  onChange={() => toggleStep(step.id)}
+                />
+                <span
+                  style={{
+                    fontSize: '0.95rem',
+                    textDecoration: checkedIds[step.id] ? 'line-through' : 'none',
+                    opacity: checkedIds[step.id] ? 0.6 : 1,
+                  }}
+                >
+                  {isHi ? step.text_hi : step.text_en}
+                </span>
+              </label>
+            ))}
+          </div>
+        </section>
 
-        <div className="chip-scroll">
-          {QUICK_QUESTIONS.map((q) => (
-            <button
-              key={q.en}
-              type="button"
-              className="quick-chip"
-              onClick={() => handleAsk(isHi ? q.hi : q.en)}
-            >
-              {isHi ? q.hi : q.en}
-            </button>
-          ))}
-        </div>
-
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleAsk();
-          }}
-          style={{ display: 'flex', gap: 8 }}
-        >
-          <input
-            className="input-field"
-            type="text"
-            placeholder={
-              isHi ? 'अपना सवाल लिखें...' : 'Ask about heat, air, flood or commute...'
-            }
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-          />
-          <button
-            type="submit"
-            className="call-pill"
-            disabled={asking}
-            style={{ border: 'none', cursor: 'pointer' }}
-          >
-            <Send size={16} />
-          </button>
-        </form>
-
-        {answerObj && (
+        <section className="card">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+            <MessageSquareText size={18} color="#38BDF8" />
+            <strong>
+              {isHi ? 'कम नेटवर्क / एसएमएस अलर्ट प्रारूप' : 'Low-Bandwidth SMS Alert Preview'}
+            </strong>
+          </div>
           <div
             style={{
-              padding: 12,
+              padding: 14,
               borderRadius: 12,
-              background: 'var(--bg-card-elevated)',
-              border: '1px solid rgba(18, 184, 166, 0.35)',
-              display: 'grid',
-              gap: 6,
+              background: '#08101d',
+              border: '1px dashed rgba(255,255,255,0.22)',
+              fontFamily: 'monospace',
+              fontSize: '0.85rem',
+              color: '#6EF3E4',
             }}
           >
-            <p style={{ fontSize: '0.94rem' }}>{answerObj.answer}</p>
-            <span style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
-              {isHi ? answerObj.disclaimer_hi : answerObj.disclaimer_en}
-            </span>
+            {isHi ? sms_preview_hi : sms_preview_en}
           </div>
-        )}
-      </section>
+        </section>
+      </div>
 
-      {/* Vulnerable Groups */}
-      <section className="card">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-          <Users size={18} color="#F4B942" />
-          <strong>
-            {isHi ? 'संवेदनशील समूहों के लिए सुरक्षा' : 'Care for Children, Elderly & Workers'}
-          </strong>
-        </div>
-        <div className="action-list">
-          {playbook.vulnerable_groups.map((grp) => (
-            <div key={grp.group_en} className="action-card normal">
-              <div>
-                <div className="action-title">{isHi ? grp.group_hi : grp.group_en}</div>
-                <div className="action-detail">{isHi ? grp.steps_hi : grp.steps_en}</div>
-              </div>
+      {/* Right Column: Grounded Assistant + Vulnerable Groups */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <section className="card" style={{ display: 'grid', gap: 14 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Bot size={19} color="#12B8A6" />
+            <strong>
+              {isHi ? 'संबल सहायक (तुरंत सवाल पूछें)' : 'Sambal Assistant (Grounded Advice)'}
+            </strong>
+          </div>
+
+          <div className="chip-scroll">
+            {QUICK_QUESTIONS.map((q) => (
+              <button
+                key={q.en}
+                type="button"
+                className="quick-chip"
+                onClick={() => handleAsk(isHi ? q.hi : q.en)}
+              >
+                {isHi ? q.hi : q.en}
+              </button>
+            ))}
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleAsk();
+            }}
+            style={{ display: 'flex', gap: 8 }}
+          >
+            <input
+              className="input-field"
+              type="text"
+              placeholder={
+                isHi ? 'अपना सवाल लिखें...' : 'Ask about heat, air, flood or commute...'
+              }
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+            />
+            <button
+              type="submit"
+              className="call-pill"
+              disabled={asking}
+              style={{ border: 'none', cursor: 'pointer' }}
+            >
+              <Send size={16} />
+            </button>
+          </form>
+
+          {answerObj && (
+            <div
+              style={{
+                padding: 14,
+                borderRadius: 14,
+                background: 'var(--bg-card-elevated)',
+                border: '1px solid rgba(18, 184, 166, 0.4)',
+                display: 'grid',
+                gap: 6,
+              }}
+            >
+              <p style={{ fontSize: '0.96rem' }}>{answerObj.answer}</p>
+              <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                {isHi ? answerObj.disclaimer_hi : answerObj.disclaimer_en}
+              </span>
             </div>
-          ))}
-        </div>
-      </section>
+          )}
+        </section>
 
-      {/* Last-Mile SMS / Feature Phone Alert Preview */}
-      <section className="card">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-          <MessageSquareText size={17} color="#9FB0C7" />
-          <strong>
-            {isHi ? 'कम नेटवर्क / एसएमएस अलर्ट प्रारूप' : 'Low-Bandwidth SMS Alert Preview'}
-          </strong>
-        </div>
-        <div
-          style={{
-            padding: 12,
-            borderRadius: 10,
-            background: '#0b1320',
-            border: '1px dashed rgba(255,255,255,0.2)',
-            fontFamily: 'monospace',
-            fontSize: '0.82rem',
-            color: '#6EF3E4',
-          }}
-        >
-          {isHi ? sms_preview_hi : sms_preview_en}
-        </div>
-      </section>
-    </>
+        <section className="card">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+            <Users size={19} color="#F4B942" />
+            <strong>
+              {isHi ? 'संवेदनशील समूहों के लिए सुरक्षा' : 'Care for Children, Elderly & Workers'}
+            </strong>
+          </div>
+          <div className="action-list">
+            {playbook.vulnerable_groups.map((grp) => (
+              <div key={grp.group_en} className="action-card normal">
+                <div>
+                  <div className="action-title">{isHi ? grp.group_hi : grp.group_en}</div>
+                  <div className="action-detail">{isHi ? grp.steps_hi : grp.steps_en}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+    </div>
   );
 }

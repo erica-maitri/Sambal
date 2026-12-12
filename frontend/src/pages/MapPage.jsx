@@ -60,7 +60,7 @@ export default function MapPage({
   const mapInstanceRef = useRef(null);
   const layerGroupRef = useRef(null);
 
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState(true);
   const [reportType, setReportType] = useState('incident');
   const [category, setCategory] = useState('waterlogging');
   const [note, setNote] = useState('');
@@ -233,7 +233,6 @@ export default function MapPage({
         lon: pinLon,
       });
       setNote('');
-      setShowForm(false);
       await onReportsChanged();
     } finally {
       setSubmitting(false);
@@ -250,11 +249,12 @@ export default function MapPage({
   const localReports = reports.filter((r) => r.neighbourhood_id === nb.id);
 
   return (
-    <>
-      <section className="card" style={{ padding: 12 }}>
-        <div className="badge-row" style={{ marginBottom: 10 }}>
+    <div className="web-grid-2">
+      {/* Left: Interactive 2D Map */}
+      <section className="card" style={{ padding: 18 }}>
+        <div className="badge-row" style={{ marginBottom: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <MapPin size={18} color="#12B8A6" />
+            <MapPin size={19} color="#12B8A6" />
             <strong>{isHi ? nb.name_hi : nb.name_en}</strong>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -275,7 +275,7 @@ export default function MapPage({
         </div>
 
         {gpsStatus && (
-          <p style={{ fontSize: '0.78rem', color: '#6EF3E4', marginBottom: 8 }}>{gpsStatus}</p>
+          <p style={{ fontSize: '0.82rem', color: '#6EF3E4', marginBottom: 10 }}>{gpsStatus}</p>
         )}
 
         <div ref={mapContainerRef} className="map-box" />
@@ -285,9 +285,9 @@ export default function MapPage({
             display: 'flex',
             justifyContent: 'space-between',
             flexWrap: 'wrap',
-            gap: 8,
-            marginTop: 10,
-            fontSize: '0.75rem',
+            gap: 10,
+            marginTop: 12,
+            fontSize: '0.78rem',
             color: 'var(--text-muted)',
           }}
         >
@@ -297,148 +297,156 @@ export default function MapPage({
         </div>
       </section>
 
-      <button
-        type="button"
-        className="big-btn primary"
-        onClick={() => setShowForm((prev) => !prev)}
-      >
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-          {reportType === 'offer_help' ? <HandHeart size={20} /> : <PlusCircle size={20} />}
-          {isHi ? 'समस्या रिपोर्ट करें या मदद साझा करें' : 'Report Issue / Request or Offer Help'}
-        </span>
-      </button>
+      {/* Right: Community Response Panel */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+        <button
+          type="button"
+          className="big-btn primary"
+          onClick={() => setShowForm((prev) => !prev)}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+            {reportType === 'offer_help' ? <HandHeart size={20} /> : <PlusCircle size={20} />}
+            {isHi ? 'समस्या रिपोर्ट करें या मदद साझा करें' : 'Report Issue / Request or Offer Help'}
+          </span>
+        </button>
 
-      {showForm && (
-        <form className="card" onSubmit={handleSubmit} style={{ display: 'grid', gap: 10 }}>
-          <div className="section-title" style={{ marginBottom: 0 }}>
-            {isHi ? 'सामुदायिक प्रतिक्रिया चुनें' : 'Community Response Pin'}
-          </div>
-
-          <div className="tab-row">
-            {REPORT_TYPES.map((rt) => (
-              <button
-                key={rt.id}
-                type="button"
-                className={`tab-btn ${reportType === rt.id ? 'active' : ''}`}
-                onClick={() => handleReportTypeChange(rt.id)}
-              >
-                {isHi ? rt.hi : rt.en}
-              </button>
-            ))}
-          </div>
-
-          <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-            {isHi
-              ? 'सभी सामुदायिक पिन तब तक "असत्यापित" दिखेंगे जब तक उनकी पुष्टि न हो।'
-              : 'All community pins stay tagged UNVERIFIED until checked—never treated as official disaster confirmation.'}
-          </p>
-
-          <select
-            className="select-pill"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            {(CATEGORIES_BY_TYPE[reportType] || []).map((item) => (
-              <option key={item.id} value={item.id}>
-                {isHi ? item.hi : item.en}
-              </option>
-            ))}
-          </select>
-
-          <input
-            className="input-field"
-            type="text"
-            maxLength={220}
-            required
-            placeholder={
-              reportType === 'offer_help'
-                ? isHi
-                  ? 'उदा. मेट्रो गेट 1 के पास ठंडा पानी और छाया उपलब्ध...'
-                  : 'e.g. Cold drinking water & shade available outside Gate 1...'
-                : isHi
-                ? 'उदा. मुख्य अंडरपास के पास पानी भरा है...'
-                : 'e.g. Knee-deep water near metro gate 2...'
-            }
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
-          <button type="submit" className="big-btn primary" disabled={submitting}>
-            <span>{submitting ? '...' : isHi ? 'पिन सबमिट करें' : 'Post Unverified Pin'}</span>
-          </button>
-        </form>
-      )}
-
-      <section>
-        <h2 className="section-title">
-          {isHi
-            ? `स्थानीय सामुदायिक पिन (${localReports.length})`
-            : `Community Pins in Area (${localReports.length})`}
-        </h2>
-        <div className="action-list">
-          {localReports.length === 0 ? (
-            <div className="card" style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-              {isHi
-                ? 'इस क्षेत्र में अभी कोई पिन नहीं है।'
-                : 'No community pins posted in this neighbourhood yet.'}
+        {showForm && (
+          <form className="card" onSubmit={handleSubmit} style={{ display: 'grid', gap: 12 }}>
+            <div className="section-title" style={{ marginBottom: 0 }}>
+              {isHi ? 'सामुदायिक प्रतिक्रिया चुनें' : 'Community Response Pin'}
             </div>
-          ) : (
-            localReports.map((rep) => {
-              const rType = rep.report_type || 'incident';
-              const typeBadge =
-                rType === 'offer_help'
-                  ? isHi
-                    ? 'मदद उपलब्ध'
-                    : 'Offering Help'
-                  : rType === 'request_help'
-                  ? isHi
-                    ? 'मदद चाहिए'
-                    : 'Help Needed'
-                  : isHi
-                  ? 'खतरा'
-                  : 'Incident';
 
-              return (
-                <div key={rep.id} className="card" style={{ display: 'grid', gap: 8 }}>
-                  <div className="badge-row">
-                    <strong>{ALL_CATEGORY_LABELS[rep.category]?.[lang] || rep.category}</strong>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <span className="feed-badge">{typeBadge}</span>
-                      <span className={rep.verified ? 'verified-tag' : 'unverified-tag'}>
+            <div className="tab-row">
+              {REPORT_TYPES.map((rt) => (
+                <button
+                  key={rt.id}
+                  type="button"
+                  className={`tab-btn ${reportType === rt.id ? 'active' : ''}`}
+                  onClick={() => handleReportTypeChange(rt.id)}
+                >
+                  {isHi ? rt.hi : rt.en}
+                </button>
+              ))}
+            </div>
+
+            <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+              {isHi
+                ? 'सभी सामुदायिक पिन तब तक "असत्यापित" दिखेंगे जब तक उनकी पुष्टि न हो।'
+                : 'All community pins stay tagged UNVERIFIED until checked—never treated as official disaster confirmation.'}
+            </p>
+
+            <select
+              className="select-pill"
+              style={{ borderRadius: 10, width: '100%' }}
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+            >
+              {(CATEGORIES_BY_TYPE[reportType] || []).map((item) => (
+                <option key={item.id} value={item.id}>
+                  {isHi ? item.hi : item.en}
+                </option>
+              ))}
+            </select>
+
+            <input
+              className="input-field"
+              type="text"
+              maxLength={220}
+              required
+              placeholder={
+                reportType === 'offer_help'
+                  ? isHi
+                    ? 'उदा. मेट्रो गेट 1 के पास ठंडा पानी और छाया उपलब्ध...'
+                    : 'e.g. Cold drinking water & shade available outside Gate 1...'
+                  : isHi
+                  ? 'उदा. मुख्य अंडरपास के पास पानी भरा है...'
+                  : 'e.g. Knee-deep water near metro gate 2...'
+              }
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+            <button type="submit" className="big-btn primary" disabled={submitting}>
+              <span>{submitting ? '...' : isHi ? 'पिन सबमिट करें' : 'Post Unverified Pin'}</span>
+            </button>
+          </form>
+        )}
+
+        <section className="card">
+          <h2 className="section-title">
+            {isHi
+              ? `स्थानीय सामुदायिक पिन (${localReports.length})`
+              : `Community Pins in Area (${localReports.length})`}
+          </h2>
+          <div className="action-list">
+            {localReports.length === 0 ? (
+              <div style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+                {isHi
+                  ? 'इस क्षेत्र में अभी कोई पिन नहीं है।'
+                  : 'No community pins posted in this neighbourhood yet.'}
+              </div>
+            ) : (
+              localReports.map((rep) => {
+                const rType = rep.report_type || 'incident';
+                const typeBadge =
+                  rType === 'offer_help'
+                    ? isHi
+                      ? 'मदद उपलब्ध'
+                      : 'Offering Help'
+                    : rType === 'request_help'
+                    ? isHi
+                      ? 'मदद चाहिए'
+                      : 'Help Needed'
+                    : isHi
+                    ? 'खतरा'
+                    : 'Incident';
+
+                return (
+                  <div
+                    key={rep.id}
+                    className="action-card normal"
+                    style={{ flexDirection: 'column', gap: 10 }}
+                  >
+                    <div className="badge-row" style={{ width: '100%' }}>
+                      <strong>{ALL_CATEGORY_LABELS[rep.category]?.[lang] || rep.category}</strong>
+                      <div style={{ display: 'flex', gap: 6 }}>
+                        <span className="feed-badge">{typeBadge}</span>
+                        <span className={rep.verified ? 'verified-tag' : 'unverified-tag'}>
+                          {rep.verified
+                            ? isHi
+                              ? 'सत्यापित'
+                              : 'Verified'
+                            : isHi
+                            ? 'असत्यापित'
+                            : 'Unverified'}
+                        </span>
+                      </div>
+                    </div>
+                    <p style={{ fontSize: '0.9rem' }}>{rep.note}</p>
+                    <div className="hero-meta" style={{ width: '100%' }}>
+                      <span>{rep.created_at}</span>
+                      <button
+                        type="button"
+                        className="quick-chip"
+                        onClick={() => handleToggleVerify(rep.id)}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                      >
+                        {rep.verified ? <ShieldAlert size={14} /> : <CheckCircle2 size={14} />}
                         {rep.verified
                           ? isHi
-                            ? 'सत्यापित'
-                            : 'Verified'
+                            ? 'असत्यापित चिह्नित करें'
+                            : 'Mark Unverified'
                           : isHi
-                          ? 'असत्यापित'
-                          : 'Unverified'}
-                      </span>
+                          ? 'सत्यापित करें (डेमो)'
+                          : 'Verify (Demo)'}
+                      </button>
                     </div>
                   </div>
-                  <p style={{ fontSize: '0.9rem' }}>{rep.note}</p>
-                  <div className="hero-meta">
-                    <span>{rep.created_at}</span>
-                    <button
-                      type="button"
-                      className="quick-chip"
-                      onClick={() => handleToggleVerify(rep.id)}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
-                    >
-                      {rep.verified ? <ShieldAlert size={14} /> : <CheckCircle2 size={14} />}
-                      {rep.verified
-                        ? isHi
-                          ? 'असत्यापित चिह्नित करें'
-                          : 'Mark Unverified'
-                        : isHi
-                        ? 'सत्यापित करें (डेमो)'
-                        : 'Verify (Demo)'}
-                    </button>
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-      </section>
-    </>
+                );
+              })
+            )}
+          </div>
+        </section>
+      </div>
+    </div>
   );
 }

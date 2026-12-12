@@ -29,7 +29,7 @@ export default function App() {
   useEffect(() => {
     fetchNeighbourhoods()
       .then((res) => setNeighbourhoods(res.neighbourhoods || []))
-      .catch(() => setError('Could not reach Sambal backend API.'));
+      .catch(() => setError('Could not reach Sambal backend API on port 8000.'));
   }, []);
 
   const loadAreaData = useCallback(async () => {
@@ -64,57 +64,80 @@ export default function App() {
 
   const isHi = lang === 'hi';
 
+  const navItems = [
+    { id: 'home', en: 'Overview', hi: 'मुख्य पृष्ठ', icon: <Home size={16} /> },
+    { id: 'map', en: 'Live Map', hi: 'मानचित्र', icon: <Map size={16} /> },
+    { id: 'alerts', en: 'Playbook & AI', hi: 'गाइड व एआई', icon: <Bell size={16} /> },
+    { id: 'resources', en: 'Helplines & Kit', hi: 'मदद व किट', icon: <PhoneCall size={16} /> },
+  ];
+
   return (
     <div className="app-shell">
       <header className="top-bar">
-        <div className="top-bar-row">
+        <div className="top-bar-inner">
           <div className="brand-wrap">
             <div className="brand-mark">
-              <ShieldAlert size={19} />
+              <ShieldAlert size={22} />
             </div>
             <div>
               <div className="brand-title">संबल · Sambal</div>
               <div className="brand-sub">
-                {isHi ? 'पड़ोस आपदा सुरक्षा व सामुदायिक सहायता' : 'Climate Resilience & Community Response'}
+                {isHi
+                  ? 'पड़ोस आपदा सुरक्षा व सामुदायिक सहायता'
+                  : 'Climate Resilience & Community Response'}
               </div>
             </div>
           </div>
 
-          <button
-            type="button"
-            className="lang-toggle"
-            onClick={() => setLang((prev) => (prev === 'en' ? 'hi' : 'en'))}
-          >
-            <Languages size={15} color="#12B8A6" />
-            {isHi ? 'EN / हिं' : 'EN / हिं'}
-          </button>
-        </div>
-
-        <div className="controls-row">
-          <select
-            aria-label="Select Delhi neighbourhood"
-            className="select-pill"
-            value={neighbourhoodId}
-            onChange={(e) => setNeighbourhoodId(e.target.value)}
-          >
-            {neighbourhoods.map((nb) => (
-              <option key={nb.id} value={nb.id}>
-                {isHi ? nb.name_hi : nb.name_en}
-              </option>
+          <nav className="desktop-nav" aria-label="Primary navigation">
+            {navItems.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`desktop-nav-btn ${page === item.id ? 'active' : ''}`}
+                onClick={() => setPage(item.id)}
+              >
+                {item.icon}
+                <span>{isHi ? item.hi : item.en}</span>
+              </button>
             ))}
-          </select>
+          </nav>
 
-          <select
-            aria-label="Demo scenario selector"
-            className="scenario-select"
-            value={scenario}
-            onChange={(e) => setScenario(e.target.value)}
-          >
-            <option value="live">{isHi ? 'लाइव मोड' : 'Live Mode'}</option>
-            <option value="heatwave">{isHi ? 'डेमो: लू' : 'Demo: Heatwave'}</option>
-            <option value="monsoon_flood">{isHi ? 'डेमो: बाढ़' : 'Demo: Flood'}</option>
-            <option value="severe_smog">{isHi ? 'डेमो: धुंध' : 'Demo: Smog'}</option>
-          </select>
+          <div className="controls-row">
+            <select
+              aria-label="Select Delhi neighbourhood"
+              className="select-pill"
+              value={neighbourhoodId}
+              onChange={(e) => setNeighbourhoodId(e.target.value)}
+            >
+              {neighbourhoods.map((nb) => (
+                <option key={nb.id} value={nb.id}>
+                  {isHi ? nb.name_hi : nb.name_en}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Demo scenario selector"
+              className="scenario-select"
+              value={scenario}
+              onChange={(e) => setScenario(e.target.value)}
+            >
+              <option value="live">{isHi ? 'लाइव मोड' : 'Live Mode'}</option>
+              <option value="heatwave">{isHi ? 'डेमो: लू' : 'Demo: Heatwave'}</option>
+              <option value="monsoon_flood">{isHi ? 'डेमो: बाढ़' : 'Demo: Flood'}</option>
+              <option value="severe_smog">{isHi ? 'डेमो: धुंध' : 'Demo: Smog'}</option>
+            </select>
+
+            <button
+              type="button"
+              className="lang-toggle"
+              onClick={() => setLang((prev) => (prev === 'en' ? 'hi' : 'en'))}
+            >
+              <Languages size={15} color="#12B8A6" />
+              EN / हिं
+            </button>
+          </div>
         </div>
       </header>
 
@@ -126,7 +149,7 @@ export default function App() {
         )}
 
         {loading && !status ? (
-          <div className="card" style={{ textAlign: 'center', padding: 32 }}>
+          <div className="card" style={{ textAlign: 'center', padding: 48 }}>
             {isHi ? 'क्षेत्र की स्थिति लोड हो रही है...' : 'Loading neighbourhood status...'}
           </div>
         ) : (
@@ -153,39 +176,18 @@ export default function App() {
         )}
       </main>
 
-      <nav className="bottom-nav" aria-label="Main navigation">
-        <button
-          type="button"
-          className={`nav-btn ${page === 'home' ? 'active' : ''}`}
-          onClick={() => setPage('home')}
-        >
-          <Home size={20} />
-          <span>{isHi ? 'होम' : 'Home'}</span>
-        </button>
-        <button
-          type="button"
-          className={`nav-btn ${page === 'map' ? 'active' : ''}`}
-          onClick={() => setPage('map')}
-        >
-          <Map size={20} />
-          <span>{isHi ? 'मानचित्र' : 'Map'}</span>
-        </button>
-        <button
-          type="button"
-          className={`nav-btn ${page === 'alerts' ? 'active' : ''}`}
-          onClick={() => setPage('alerts')}
-        >
-          <Bell size={20} />
-          <span>{isHi ? 'गाइड' : 'Alerts'}</span>
-        </button>
-        <button
-          type="button"
-          className={`nav-btn ${page === 'resources' ? 'active' : ''}`}
-          onClick={() => setPage('resources')}
-        >
-          <PhoneCall size={20} />
-          <span>{isHi ? 'मदद' : 'Help'}</span>
-        </button>
+      <nav className="bottom-nav" aria-label="Mobile navigation">
+        {navItems.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`nav-btn ${page === item.id ? 'active' : ''}`}
+            onClick={() => setPage(item.id)}
+          >
+            {item.icon}
+            <span>{isHi ? item.hi : item.en}</span>
+          </button>
+        ))}
       </nav>
     </div>
   );
