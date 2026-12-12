@@ -8,9 +8,7 @@ import {
   GitBranch,
   Home,
   Languages,
-  LayoutGrid,
   Map,
-  MoreHorizontal,
   PhoneCall,
   ShieldCheck,
   Sparkles,
@@ -37,7 +35,6 @@ export default function App() {
   const [page, setPage] = useState('home');
   const [mapInitialTab, setMapInitialTab] = useState('map');
   const [tourActive, setTourActive] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
 
   const [lang, setLang] = useState('en');
   const [neighbourhoodId, setNeighbourhoodId] = useState('ito');
@@ -89,7 +86,6 @@ export default function App() {
 
   const navigateTo = (targetPage) => {
     if (targetPage === 'map') setMapInitialTab('map');
-    setMoreOpen(false);
     setPage(targetPage);
   };
 
@@ -144,11 +140,12 @@ export default function App() {
           <button
             type="button"
             className="lang-toggle"
-            onClick={() => navigateTo('resources')}
-            title={isHi ? 'मदद व आपात नंबर' : 'Emergency Help & Kit'}
+            onClick={() => navigateTo('agent')}
+            style={page === 'agent' ? { borderColor: '#2563EB', background: '#EFF6FF' } : undefined}
+            title={isHi ? 'संबल एजेंट से पूछें' : 'Ask Sambal Agent'}
           >
-            <PhoneCall size={14} color="#EF4444" />
-            {isHi ? 'मदद' : 'Help'}
+            <Bot size={14} color="#2563EB" />
+            {isHi ? 'एजेंट' : 'Agent'}
           </button>
           <button type="button" className="lang-toggle" onClick={startGuidedTour}>
             <Compass size={14} color="#059669" />
@@ -367,63 +364,8 @@ export default function App() {
         />
       </div>
 
-      {/* Mobile More Menu Sheet */}
-      {moreOpen && (
-        <div className="mobile-more-backdrop" onClick={() => setMoreOpen(false)}>
-          <div className="mobile-more-sheet" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className={`more-sheet-item ${page === 'resources' ? 'active' : ''}`}
-              onClick={() => navigateTo('resources')}
-            >
-              <PhoneCall size={18} color="#EF4444" />
-              <span>{isHi ? 'मदद, शेल्टर व किट' : 'Help, Shelters & Kit'}</span>
-            </button>
-            <button
-              type="button"
-              className={`more-sheet-item ${page === 'flow' ? 'active' : ''}`}
-              onClick={() => navigateTo('flow')}
-            >
-              <GitBranch size={18} color="#0D9488" />
-              <span>{isHi ? 'सुरक्षा फ़्लोचार्ट' : 'Safety Data Flow'}</span>
-            </button>
-            <button
-              type="button"
-              className="more-sheet-item"
-              onClick={() => {
-                setMoreOpen(false);
-                startGuidedTour();
-              }}
-            >
-              <Compass size={18} color="#059669" />
-              <span>{isHi ? 'गाइडेड टूर शुरू करें' : 'Start Guided Tour'}</span>
-            </button>
-            <button
-              type="button"
-              className="more-sheet-item"
-              onClick={() => {
-                setMoreOpen(false);
-                setShowSplash(true);
-              }}
-            >
-              <Sparkles size={18} color="#D97706" />
-              <span>{isHi ? 'स्वागत स्क्रीन' : 'Welcome Screen'}</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Clean 5-Tab iOS-Style Mobile Bottom Nav (with Sambal Agent directly accessible) */}
+      {/* Clean 5-Tab iOS-Style Mobile Bottom Nav: Map | Data Flow | Home | Playbook | Help */}
       <nav className="bottom-nav" aria-label="Mobile navigation">
-        <button
-          type="button"
-          className={`nav-btn ${page === 'home' ? 'active' : ''}`}
-          onClick={() => navigateTo('home')}
-        >
-          <LayoutGrid size={21} strokeWidth={page === 'home' ? 2.4 : 1.75} />
-          <span>{isHi ? 'मुख्य' : 'Overview'}</span>
-        </button>
-
         <button
           type="button"
           className={`nav-btn ${page === 'map' ? 'active' : ''}`}
@@ -431,6 +373,24 @@ export default function App() {
         >
           <Map size={21} strokeWidth={page === 'map' ? 2.4 : 1.75} />
           <span>{isHi ? 'मैप' : 'Map'}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`nav-btn ${page === 'flow' ? 'active' : ''}`}
+          onClick={() => navigateTo('flow')}
+        >
+          <GitBranch size={21} strokeWidth={page === 'flow' ? 2.4 : 1.75} />
+          <span>{isHi ? 'फ़्लो' : 'Data Flow'}</span>
+        </button>
+
+        <button
+          type="button"
+          className={`nav-btn ${page === 'home' ? 'active' : ''}`}
+          onClick={() => navigateTo('home')}
+        >
+          <Home size={22} strokeWidth={page === 'home' ? 2.5 : 1.85} />
+          <span>{isHi ? 'होम' : 'Home'}</span>
         </button>
 
         <button
@@ -444,20 +404,11 @@ export default function App() {
 
         <button
           type="button"
-          className={`nav-btn ${page === 'agent' ? 'active' : ''}`}
-          onClick={() => navigateTo('agent')}
+          className={`nav-btn ${page === 'resources' ? 'active' : ''}`}
+          onClick={() => navigateTo('resources')}
         >
-          <Bot size={21} strokeWidth={page === 'agent' ? 2.4 : 1.75} />
-          <span>{isHi ? 'एजेंट' : 'Agent'}</span>
-        </button>
-
-        <button
-          type="button"
-          className={`nav-btn ${moreOpen || page === 'resources' || page === 'flow' ? 'active' : ''}`}
-          onClick={() => setMoreOpen((v) => !v)}
-        >
-          <MoreHorizontal size={21} strokeWidth={moreOpen ? 2.4 : 1.75} />
-          <span>{isHi ? 'और' : 'More'}</span>
+          <PhoneCall size={21} strokeWidth={page === 'resources' ? 2.4 : 1.75} />
+          <span>{isHi ? 'मदद' : 'Help'}</span>
         </button>
       </nav>
 
