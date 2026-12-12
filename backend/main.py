@@ -5,12 +5,14 @@ import hashlib
 import hmac
 import json
 from pathlib import Path
+import re
 import secrets
 from typing import Literal
 import uuid
 
 from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+import httpx
 from pydantic import BaseModel, Field
 
 from risk_engine import (
@@ -49,6 +51,14 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     identifier: str = Field(..., min_length=3, max_length=120)
     password: str = Field(..., min_length=6, max_length=120)
+
+
+class NotifyRequest(BaseModel):
+    neighbourhood_id: str = "ito"
+    topic: str = Field(..., min_length=3, max_length=64)
+    message: str = Field(..., min_length=5, max_length=300)
+    scenario: str = "live"
+    lang: Literal["en", "hi"] = "en"
 
 
 class AssistantRequest(BaseModel):
@@ -598,6 +608,56 @@ async def ask_assistant(payload: AssistantRequest) -> dict:
     if not status:
         raise HTTPException(status_code=404, detail="Neighbourhood not found")
     return answer_assistant_question(status, payload.question, lang=payload.lang)
+
+
+@app.post("/api/alerts/notify")
+async def send_free_push_alert(payload: NotifyRequest) -> dict:
+    status = await build_neighbourhood_status(
+        payload.neighbourhood_id, scenario=payload.scenario
+    )
+    if not status:
+        raise HTTPException(status_code=404, detail="Neighbourhood not found")
+
+    safe_topic = re.sub(r"[^a-zA-Z0-9_-]", "-", payload.topic.strip()).strip("-")
+    if len(safe_topic) < 3:
+        raise HTTPException(status_code=400, detail="Topic must have at least 3 valid characters")
+
+    risk = status["overall_risk"]
+    nb_name = status["neighbourhood"]["name_en"].split(" (")[0]
+    ntfy_priority = "urgent" if risk == "severe" else "high" if risk == "high" else "default"
+    ntfy_tags = "rotating_light,warning" if risk in ("severe", "high") else "shield"
+    title = f"Sambal Alert: {nb_name} ({risk.upper()})"
+
+    try:
+        async with httpx.AsyncClient(timeout=6.0) as client:
+            resp = await client.post(
+                f"https://ntfy.sh/{safe_topic}",
+                content=payload.message.strip().encode("utf-8"),
+                headers={
+                    "Title": title,
+                    "Priority": ntfy_priority,
+                    "Tags": ntfy_tags,
+                },
+            )
+        if resp.status_code >= 400:
+            raise HTTPException(
+                status_code=502,
+                detail=f"ntfy.sh returned status {resp.status_code}",
+            )
+    except httpx.HTTPError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Could not reach ntfy.sh from this network ({exc.__class__.__name__})",
+        ) from exc
+
+    return {
+        "delivered": True,
+        "provider": "ntfy.sh (100% Free)",
+        "topic": safe_topic,
+        "subscribe_url": f"https://ntfy.sh/{safe_topic}",
+        "priority": ntfy_priority,
+        "message": payload.message.strip(),
+    }
 
 
 @app.get("/api/reports")

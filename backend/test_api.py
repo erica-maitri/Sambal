@@ -59,6 +59,19 @@ def run_tests() -> None:
     out = client.post("/api/auth/logout", headers={"Authorization": f"Bearer {token}"})
     assert out.status_code == 200
 
+    # Notify validation tests (zero external network needed)
+    bad_topic = client.post(
+        "/api/alerts/notify",
+        json={"neighbourhood_id": "ito", "topic": "!!!", "message": "Heat alert test"},
+    )
+    assert bad_topic.status_code == 400
+
+    bad_nb = client.post(
+        "/api/alerts/notify",
+        json={"neighbourhood_id": "unknown-zone", "topic": "sambal-test", "message": "Heat alert test"},
+    )
+    assert bad_nb.status_code == 404
+
     # Clean test user out of users.json so seed stays pristine
     if USERS_PATH.exists():
         _save_users([u for u in _load_users() if u["identifier"] != test_email])

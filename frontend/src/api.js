@@ -108,3 +108,14 @@ export async function logoutUser(token) {
     headers: { Authorization: `Bearer ${token}` },
   }).catch(() => {});
 }
+
+export async function sendFreePushAlert(payload) {
+  const res = await fetch(`${API_BASE}/alerts/notify`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || 'Could not dispatch push alert');
+  return data;
+}

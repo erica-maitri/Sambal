@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import {
   ArrowRight,
+  BellRing,
   Bot,
   CheckCircle2,
   CheckSquare,
   Copy,
+  ExternalLink,
   GitBranch,
   MapPin,
   MessageSquareText,
@@ -14,7 +16,7 @@ import {
   Smartphone,
   Users,
 } from 'lucide-react';
-import { askAssistant } from '../api';
+import { askAssistant, sendFreePushAlert } from '../api';
 import StorySceneVisual from '../components/StorySceneVisual';
 
 const QUICK_QUESTIONS = [
@@ -33,8 +35,10 @@ export default function AlertsPage({ playbookData, status, lang, onNavigate }) {
   const [smsMode, setSmsMode] = useState('standard');
   const [smsNote, setSmsNote] = useState('');
   const [smsPhone, setSmsPhone] = useState('');
+  const [ntfyTopic, setNtfyTopic] = useState('');
+  const [sendingPush, setSendingPush] = useState(false);
   const [smsCopied, setSmsCopied] = useState(false);
-  const [smsReceipt, setSmsReceipt] = useState('');
+  const [pushResult, setPushResult] = useState(null);
 
   const [question, setQuestion] = useState('');
   const [answerObj, setAnswerObj] = useState(null);
@@ -142,15 +146,26 @@ export default function AlertsPage({ playbookData, status, lang, onNavigate }) {
     }
   };
 
-  const handleSimulateSms = (e) => {
+  const activeTopic = (ntfyTopic.trim() || `sambal-delhi-${status.neighbourhood.id}`).replace(/[^a-zA-Z0-9_-]/g, '-');
+
+  const handleSendFreePush = async (e) => {
     e.preventDefault();
-    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const target = cleanDigits ? `+91-${cleanDigits.slice(-10)}` : isHi ? 'स्थानीय पड़ोस सूची (डेमो)' : 'Local Ward List (Demo)';
-    setSmsReceipt(
-      isHi
-        ? `सिम्युलेटेड SMS तैयार (${timeStr}) → ${target}: "${composedSms.slice(0, 68)}..."`
-        : `Simulated SMS queued at ${timeStr} → ${target} (${composedSms.length} chars, ${smsSegmentCount} SMS)`
-    );
+    setSendingPush(true);
+    setPushResult(null);
+    try {
+      const res = await sendFreePushAlert({
+        neighbourhood_id: status.neighbourhood.id,
+        topic: activeTopic,
+        message: composedSms,
+        scenario: status.scenario || 'live',
+        lang,
+      });
+      setPushResult({ ok: true, ...res });
+    } catch (err) {
+      setPushResult({ ok: false, error: err.message });
+    } finally {
+      setSendingPush(false);
+    }
   };
 
   const toggleStep = (id) => {
@@ -400,7 +415,7 @@ export default function AlertsPage({ playbookData, status, lang, onNavigate }) {
                   className={`subpage-pill ${smsMode === m.id ? 'active' : ''}`}
                   onClick={() => {
                     setSmsMode(m.id);
-                    setSmsReceipt('');
+                    setPushResult(null);
                   }}
                 >
                   {isHi ? m.hi : m.en}
@@ -419,8 +434,8 @@ export default function AlertsPage({ playbookData, status, lang, onNavigate }) {
               <div className="sms-bubble-msg">{composedSms}</div>
             </div>
 
-            {/* Optional Note + Action Buttons */}
-            <form onSubmit={handleSimulateSms} style={{ display: 'grid', gap: 10 }}>
+            {/* Optional Note + 100% Free SMS / ntfy.sh Live Push Actions */}
+            <form onSubmit={handleSendFreePush} style={{ display: 'grid', gap: 10 }}>
               <div className="web-grid-2" style={{ gap: 10 }}>
                 <input
                   type="text"
@@ -438,8 +453,28 @@ export default function AlertsPage({ playbookData, status, lang, onNavigate }) {
                   maxLength={14}
                   value={smsPhone}
                   onChange={(e) => setSmsPhone(e.target.value)}
-                  placeholder={isHi ? 'मोबाइल नंबर (वैकल्पिक, डेमो टेस्ट)' : 'Mobile number (optional demo test)'}
+                  placeholder={isHi ? 'फ़ोन SMS नंबर (वैकल्पिक)' : 'Phone number for SMS app (optional)'}
                 />
+              </div>
+
+              <div className="auth-input-wrap" style={{ minHeight: 40 }}>
+                <BellRing size={15} color="#0D9488" />
+                <input
+                  type="text"
+                  maxLength={60}
+                  value={ntfyTopic}
+                  onChange={(e) => setNtfyTopic(e.target.value)}
+                  placeholder={`Free ntfy.sh channel (default: sambal-delhi-${status.neighbourhood.id})`}
+                />
+                <a
+                  href={`https://ntfy.sh/${activeTopic}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="quick-chip"
+                  style={{ fontSize: '0.72rem', padding: '4px 10px', whiteSpace: 'nowrap' }}
+                >
+                  {isHi ? 'चैनल खोलें' : 'Subscribe'} <ExternalLink size={11} style={{ verticalAlign: 'middle' }} />
+                </a>
               </div>
 
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -447,6 +482,16 @@ export default function AlertsPage({ playbookData, status, lang, onNavigate }) {
                   <Smartphone size={14} />
                   {isHi ? 'फ़ोन SMS ऐप में खोलें' : 'Open Phone SMS App'}
                 </a>
+                <button type="submit" className="hero-secondary-btn" disabled={sendingPush}>
+                  <Send size={14} color="#059669" />
+                  {sendingPush
+                    ? isHi
+                      ? 'भेज रहे हैं...'
+                      : 'Sending...'
+                    : isHi
+                    ? 'फ्री लाइव पुश भेजें (ntfy.sh)'
+                    : 'Send Free Push (ntfy.sh)'}
+                </button>
                 <a
                   className="hero-secondary-btn"
                   href={whatsappHref}
@@ -460,31 +505,39 @@ export default function AlertsPage({ playbookData, status, lang, onNavigate }) {
                   <Copy size={14} color="#2563EB" />
                   {smsCopied ? (isHi ? 'कॉपी हो गया ✓' : 'Copied ✓') : isHi ? 'SMS कॉपी करें' : 'Copy SMS'}
                 </button>
-                <button type="submit" className="quick-chip">
-                  <Send size={13} color="#059669" style={{ marginRight: 5, verticalAlign: 'middle' }} />
-                  {isHi ? 'डेमो टेस्ट भेजें' : 'Simulate Dispatch'}
-                </button>
               </div>
             </form>
 
-            {smsReceipt && (
+            {pushResult && (
               <div
                 style={{
                   padding: '10px 14px',
                   borderRadius: 12,
-                  background: '#ECFDF5',
-                  border: '1px solid #A7F3D0',
-                  color: '#065F46',
+                  background: pushResult.ok ? '#ECFDF5' : '#FEF2F2',
+                  border: `1px solid ${pushResult.ok ? '#A7F3D0' : '#FECACA'}`,
+                  color: pushResult.ok ? '#065F46' : '#B91C1C',
                   fontSize: '0.82rem',
                   fontWeight: 600,
                 }}
               >
-                {smsReceipt} ·{' '}
-                <em>
-                  {isHi
-                    ? 'डेमो सिमुलेशन (कोई टेलीकॉम गेटवे नहीं)'
-                    : 'Demo Simulation (offline preview)'}
-                </em>
+                {pushResult.ok ? (
+                  <>
+                    {isHi
+                      ? `सफलतापूर्वक लाइव अलर्ट भेजा गया → ntfy.sh/${pushResult.topic}`
+                      : `Live alert delivered for free → ntfy.sh/${pushResult.topic}`}
+                    {' · '}
+                    <a
+                      href={pushResult.subscribe_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{ textDecoration: 'underline', fontWeight: 800 }}
+                    >
+                      {isHi ? 'नोटिफिकेशन देखें ↗' : 'View Channel ↗'}
+                    </a>
+                  </>
+                ) : (
+                  pushResult.error
+                )}
               </div>
             )}
           </section>

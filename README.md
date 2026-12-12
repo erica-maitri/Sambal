@@ -55,7 +55,7 @@ flowchart TD
 | **Splash Screen** | Bilingual intro (`EN / हिं`), pilot zone selector, signed-in badge & account switch | [`SplashView.jsx`](frontend/src/pages/SplashView.jsx) |
 | **Overview** | Color-coded risk banner (`Low / Moderate / High / Severe`), interactive 3D status globe, Web Speech API **Listen** readout, **Copy / WhatsApp Share**, and interactive Chart.js (`Line`, `Bar`, `Radar`) 12-hour forecast | [`HomePage.jsx`](frontend/src/pages/HomePage.jsx), [`Climate3DVisual.jsx`](frontend/src/components/Climate3DVisual.jsx) |
 | **Live Map** | Waze-style 2D Leaflet map (`Street` & `Satellite` toggle), risk-colored `~1.6 km` active zone ring, **41 seeded New Delhi corridor pins**, **Use My GPS** nearest-zone matcher, searchable bottom pin directory, and **Hazard / Request Help / Offer Help** reporting (always marked `UNVERIFIED`) | [`MapPage.jsx`](frontend/src/pages/MapPage.jsx) |
-| **Playbook & SMS Studio** | Winding Before / During / After **Safety Track**, vulnerable group checklists, clickable **4-step Emergency Response Flow**, and an interactive **160-char SMS Studio** (`Open SMS App`, `WhatsApp`, `Copy`, offline dispatch preview) | [`AlertsPage.jsx`](frontend/src/pages/AlertsPage.jsx), [`StorySceneVisual.jsx`](frontend/src/components/StorySceneVisual.jsx) |
+| **Playbook & SMS Studio** | Winding Before / During / After **Safety Track**, vulnerable group checklists, clickable **4-step Emergency Response Flow**, and a 100% free **SMS + Live Push Studio** (`sms:` native app, `WhatsApp`, `Copy`, and zero-key `ntfy.sh` push alerts) | [`AlertsPage.jsx`](frontend/src/pages/AlertsPage.jsx), [`StorySceneVisual.jsx`](frontend/src/components/StorySceneVisual.jsx) |
 | **Sambal Agent** | Bilingual (`EN / हिं`), threshold-grounded climate Q&A helper with one-tap citizen prompts | [`AgentPage.jsx`](frontend/src/pages/AgentPage.jsx) |
 | **Data Flow** | Interactive top-to-bottom citizen decision tree branching into *Going Out / Commuting*, *Kids, Elderly & Workers*, and *Emergency or Stuck?* | [`DecisionFlowchart.jsx`](frontend/src/components/DecisionFlowchart.jsx) |
 | **Help & Kit** | One-tap `tel:` Delhi emergency numbers, official alert portal links, and persistent `localStorage` emergency kit checklist | [`ResourcesPage.jsx`](frontend/src/pages/ResourcesPage.jsx) |
@@ -152,6 +152,7 @@ Sambal/
 | `GET` | `/api/neighbourhoods/nearest` | Match GPS `lat` / `lon` to the nearest pilot zone |
 | `GET` | `/api/neighbourhood/{id}/status` | Live/demo Heat, AQI & Flood risk fusion + 12h series + SMS preview |
 | `GET` | `/api/alerts/{id}/playbook` | Phase-wise Before/During/After actions & vulnerable group guidance |
+| `POST` | `/api/alerts/notify` | Dispatch 100% free zero-key live alert notification via `ntfy.sh` |
 | `POST` | `/api/assistant/ask` | Threshold-grounded bilingual Q&A response |
 | `GET` | `/api/reports` | List community pins (optionally filtered by `neighbourhood_id`) |
 | `POST` | `/api/reports` | Create an unverified Incident, Request Help, or Offer Help pin |
