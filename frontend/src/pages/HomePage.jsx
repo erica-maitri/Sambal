@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import {
   ArrowRight,
-  Bell,
-  Bot,
   Check,
   Copy,
+  GitBranch,
   MapPin,
   PhoneCall,
   Share2,
@@ -16,14 +15,26 @@ import {
   BarElement,
   CategoryScale,
   Chart as ChartJS,
+  Filler,
   Legend,
   LinearScale,
+  LineElement,
+  PointElement,
   Tooltip,
 } from 'chart.js';
-import { Bar } from 'react-chartjs-2';
+import { Bar, Line } from 'react-chartjs-2';
 import Climate3DVisual from '../components/Climate3DVisual';
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  PointElement,
+  LineElement,
+  Filler,
+  Tooltip,
+  Legend
+);
 
 export default function HomePage({
   status,
@@ -34,6 +45,8 @@ export default function HomePage({
   onNavigate,
 }) {
   const [chartMetric, setChartMetric] = useState('aqi');
+  const [chartType, setChartType] = useState('bar');
+  const [selectedIdx, setSelectedIdx] = useState(null);
   const [speaking, setSpeaking] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -89,9 +102,40 @@ export default function HomePage({
   const aqiPct = Math.min(100, Math.max(8, Math.round((status.hazards.aqi.value / 350) * 100)));
   const floodPct = Math.min(100, Math.max(6, Math.round((status.hazards.flood.value / 35) * 100)));
 
-  const barData = status.trends
+  const trendLabels = status.trends?.labels?.slice(0, 8) || [];
+  const rawSeries =
+    chartMetric === 'heat'
+      ? status.trends?.temperature_c?.slice(0, 8) || []
+      : chartMetric === 'aqi'
+      ? status.trends?.us_aqi?.slice(0, 8) || []
+      : status.trends?.precipitation_mm?.slice(0, 8) || [];
+
+  const getMetricSeverity = (val) => {
+    if (chartMetric === 'heat') {
+      if (val >= 40) return { label: isHi ? 'उच्च' : 'High', color: '#EF4444' };
+      if (val >= 34) return { label: isHi ? 'मध्यम' : 'Moderate', color: '#F59E0B' };
+      return { label: isHi ? 'सामान्य' : 'Safe', color: '#10B981' };
+    }
+    if (chartMetric === 'aqi') {
+      if (val >= 201) return { label: isHi ? 'अस्वास्थ्यकर' : 'High', color: '#EF4444' };
+      if (val >= 101) return { label: isHi ? 'मध्यम' : 'Moderate', color: '#F59E0B' };
+      return { label: isHi ? 'साफ' : 'Low', color: '#10B981' };
+    }
+    if (val >= 12) return { label: isHi ? 'तेज़ बारिश' : 'Heavy', color: '#EF4444' };
+    if (val >= 2.5) return { label: isHi ? 'मध्यम' : 'Moderate', color: '#F59E0B' };
+    return { label: isHi ? 'कम' : 'Low', color: '#0D9488' };
+  };
+
+  const peakIdx = rawSeries.length
+    ? rawSeries.reduce((best, v, i, arr) => (v > arr[best] ? i : best), 0)
+    : 0;
+  const activeIdx = selectedIdx !== null && selectedIdx < rawSeries.length ? selectedIdx : peakIdx;
+  const activeVal = rawSeries[activeIdx];
+  const activeSev = activeVal !== undefined ? getMetricSeverity(activeVal) : null;
+
+  const chartData = rawSeries.length
     ? {
-        labels: status.trends.labels.slice(0, 8),
+        labels: trendLabels,
         datasets: [
           {
             label:
@@ -100,14 +144,21 @@ export default function HomePage({
                 : chartMetric === 'aqi'
                 ? 'US AQI'
                 : 'Rain (mm)',
-            data:
-              chartMetric === 'heat'
-                ? status.trends.temperature_c.slice(0, 8)
-                : chartMetric === 'aqi'
-                ? status.trends.us_aqi.slice(0, 8)
-                : status.trends.precipitation_mm.slice(0, 8),
+            data: rawSeries,
             backgroundColor:
-              chartMetric === 'heat' ? '#F59E0B' : chartMetric === 'aqi' ? '#2563EB' : '#0D9488',
+              chartType === 'bar'
+                ? rawSeries.map((v, i) =>
+                    i === activeIdx
+                      ? '#0F2147'
+                      : getMetricSeverity(v).color
+                  )
+                : 'rgba(37, 99, 235, 0.16)',
+            borderColor: '#2563EB',
+            pointBackgroundColor: rawSeries.map((v) => getMetricSeverity(v).color),
+            pointRadius: rawSeries.map((_, i) => (i === activeIdx ? 6 : 4)),
+            pointHoverRadius: 7,
+            tension: 0.35,
+            fill: chartType === 'line',
             borderRadius: 7,
             barThickness: 20,
           },
@@ -217,16 +268,16 @@ export default function HomePage({
             </div>
           </button>
 
-          <button type="button" className="skill-tile skill-coral" onClick={() => onNavigate('agent')}>
+          <button type="button" className="skill-tile skill-coral" onClick={() => onNavigate('flow')}>
             <div className="skill-icon-box" style={{ background: '#E11D48' }}>
-              <Bot size={19} />
+              <GitBranch size={19} />
             </div>
             <div>
               <div style={{ fontWeight: 800, fontSize: '0.9rem' }}>
-                {isHi ? 'संबल एजेंट' : 'Sambal Agent'}
+                {isHi ? 'सुरक्षा फ़्लो' : 'Data Flow'}
               </div>
               <div style={{ fontSize: '0.74rem', color: '#9F1239' }}>
-                {isHi ? 'सवाल पूछें' : 'Ask Live Q&A'}
+                {isHi ? 'सरल निर्णय गाइड' : 'Step Safety Guide'}
               </div>
             </div>
           </button>
@@ -309,8 +360,8 @@ export default function HomePage({
 
         <section className="card">
           <div className="card-head">
-            <div className="card-title">{isHi ? '8 घंटे का ग्राफ़' : '8-Hour Trend Graph'}</div>
-            <div style={{ display: 'flex', gap: 5 }}>
+            <div className="card-title">{isHi ? '8 घंटे का इंटरैक्टिव ग्राफ़' : 'Interactive 8h Trend'}</div>
+            <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
               {[
                 { id: 'heat', label: 'Heat' },
                 { id: 'aqi', label: 'AQI' },
@@ -325,27 +376,116 @@ export default function HomePage({
                       ? { background: '#0F2147', color: '#FFFFFF', borderColor: '#0F2147' }
                       : {}
                   }
-                  onClick={() => setChartMetric(m.id)}
+                  onClick={() => {
+                    setChartMetric(m.id);
+                    setSelectedIdx(null);
+                  }}
                 >
                   {m.label}
                 </button>
               ))}
+              <button
+                type="button"
+                className="quick-chip"
+                style={{ background: '#EFF6FF', color: '#2563EB', borderColor: '#BFDBFE' }}
+                onClick={() => setChartType((t) => (t === 'bar' ? 'line' : 'bar'))}
+              >
+                {chartType === 'bar' ? 'Area' : 'Bar'}
+              </button>
             </div>
           </div>
-          {barData && (
-            <div style={{ height: 155 }}>
-              <Bar
-                data={barData}
-                options={{
-                  responsive: true,
-                  maintainAspectRatio: false,
-                  plugins: { legend: { display: false } },
-                  scales: {
-                    x: { ticks: { color: '#64748B' }, grid: { display: false } },
-                    y: { ticks: { color: '#64748B' }, grid: { color: '#E2E8F0' } },
-                  },
-                }}
-              />
+
+          {chartData && (
+            <div style={{ height: 150 }}>
+              {chartType === 'bar' ? (
+                <Bar
+                  data={chartData}
+                  options={{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 400 },
+                    onClick: (_, elements) => {
+                      if (elements.length > 0) setSelectedIdx(elements[0].index);
+                    },
+                    plugins: {
+                      legend: { display: false },
+                      tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        callbacks: {
+                          afterLabel: (ctx) => `Status: ${getMetricSeverity(ctx.parsed.y).label}`,
+                        },
+                      },
+                    },
+                    scales: {
+                      x: { ticks: { color: '#64748B' }, grid: { display: false } },
+                      y: { ticks: { color: '#64748B' }, grid: { color: '#E2E8F0' } },
+                    },
+                  }}
+                />
+              ) : (
+                <Line
+                  data={chartData}
+                  options={{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 400 },
+                    onClick: (_, elements) => {
+                      if (elements.length > 0) setSelectedIdx(elements[0].index);
+                    },
+                    plugins: {
+                      legend: { display: false },
+                      tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        callbacks: {
+                          afterLabel: (ctx) => `Status: ${getMetricSeverity(ctx.parsed.y).label}`,
+                        },
+                      },
+                    },
+                    scales: {
+                      x: { ticks: { color: '#64748B' }, grid: { display: false } },
+                      y: { ticks: { color: '#64748B' }, grid: { color: '#E2E8F0' } },
+                    },
+                  }}
+                />
+              )}
+            </div>
+          )}
+
+          {activeSev && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                padding: '8px 12px',
+                borderRadius: 12,
+                background: 'var(--bg-subtle)',
+                fontSize: '0.78rem',
+              }}
+            >
+              <span>
+                <strong>
+                  {selectedIdx !== null
+                    ? isHi
+                      ? 'चयनित समय:'
+                      : 'Selected:'
+                    : isHi
+                    ? 'आज का चरम:'
+                    : 'Peak Hour:'}{' '}
+                  {trendLabels[activeIdx]}
+                </strong>{' '}
+                · {activeVal}
+                {chartMetric === 'heat' ? '°C' : chartMetric === 'flood' ? ' mm' : ' AQI'}
+              </span>
+              <span
+                className="feed-badge"
+                style={{ background: activeSev.color, color: '#FFFFFF' }}
+              >
+                {activeSev.label}
+              </span>
             </div>
           )}
         </section>
