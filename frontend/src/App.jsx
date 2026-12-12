@@ -321,7 +321,9 @@ export default function App() {
                 <AlertsPage playbookData={playbookData} status={status} lang={lang} />
               )}
               {page === 'agent' && <AgentPage status={status} lang={lang} />}
-              {page === 'flow' && <DecisionFlowchart status={status} lang={lang} />}
+              {page === 'flow' && (
+                <DecisionFlowchart status={status} lang={lang} onNavigate={navigateTo} />
+              )}
               {page === 'resources' && (
                 <ResourcesPage resourcesData={resourcesData} lang={lang} />
               )}
@@ -355,6 +357,18 @@ export default function App() {
           </button>
         ))}
       </nav>
+
+      {/* Always-Accessible Floating Agent Button */}
+      {page !== 'agent' && (
+        <button
+          type="button"
+          className="floating-agent-btn"
+          onClick={() => navigateTo('agent')}
+        >
+          <Bot size={18} />
+          <span>{isHi ? 'संबल एजेंट' : 'Ask Sambal AI'}</span>
+        </button>
+      )}
     </>
   );
 }
