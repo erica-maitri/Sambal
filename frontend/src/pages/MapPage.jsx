@@ -102,7 +102,13 @@ export default function MapPage({
     layerGroupRef.current = L.layerGroup().addTo(map);
     mapInstanceRef.current = map;
 
+    const ro = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+    ro.observe(mapContainerRef.current);
+
     return () => {
+      ro.disconnect();
       map.remove();
       mapInstanceRef.current = null;
       tileLayerRef.current = null;
