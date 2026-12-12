@@ -77,14 +77,12 @@ export default function App() {
         <div className="top-bar-inner">
           <div className="brand-wrap">
             <div className="brand-mark">
-              <ShieldAlert size={22} />
+              <ShieldAlert size={21} />
             </div>
             <div>
               <div className="brand-title">संबल · Sambal</div>
               <div className="brand-sub">
-                {isHi
-                  ? 'पड़ोस आपदा सुरक्षा व सामुदायिक सहायता'
-                  : 'Climate Resilience & Community Response'}
+                {isHi ? 'पड़ोस आपदा सुरक्षा व मदद' : 'Climate & Community Response'}
               </div>
             </div>
           </div>

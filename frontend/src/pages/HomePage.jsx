@@ -40,15 +40,15 @@ const RISK_LABELS = {
 function ActionIcon({ icon }) {
   switch (icon) {
     case 'sun':
-      return <Flame size={22} color="#F4B942" />;
+      return <Flame size={21} color="#D97706" />;
     case 'droplets':
-      return <Droplets size={22} color="#12B8A6" />;
+      return <Droplets size={21} color="#0D9488" />;
     case 'shield':
-      return <Shield size={22} color="#38BDF8" />;
+      return <Shield size={21} color="#0284C7" />;
     case 'waves':
-      return <Waves size={22} color="#E64B4B" />;
+      return <Waves size={21} color="#DC2626" />;
     default:
-      return <Bell size={22} color="#98ABC4" />;
+      return <Bell size={21} color="#475569" />;
   }
 }
 
@@ -112,19 +112,22 @@ export default function HomePage({ status, lang, onNavigate }) {
     {
       key: 'heat',
       label: isHi ? 'गर्मी व यूवी' : 'Heat & UV',
-      icon: <Flame size={18} color="#F4B942" />,
+      shortVal: `${status.hazards.heat.value}°C`,
+      icon: <Flame size={18} color="#D97706" />,
       data: status.hazards.heat,
     },
     {
       key: 'aqi',
-      label: isHi ? 'वायु गुणवत्ता (AQI)' : 'Air Quality (AQI)',
-      icon: <Wind size={18} color="#38BDF8" />,
+      label: isHi ? 'वायु (US AQI)' : 'Air (US AQI)',
+      shortVal: `${status.hazards.aqi.value}`,
+      icon: <Wind size={18} color="#0284C7" />,
       data: status.hazards.aqi,
     },
     {
       key: 'flood',
-      label: isHi ? 'बाढ़ व जलभराव' : 'Flood & Rain',
-      icon: <Waves size={18} color="#12B8A6" />,
+      label: isHi ? 'बारिश व बाढ़' : 'Rain & Flood',
+      shortVal: `${status.hazards.flood.value} mm`,
+      icon: <Waves size={18} color="#0D9488" />,
       data: status.hazards.flood,
     },
   ];
@@ -151,11 +154,16 @@ export default function HomePage({ status, lang, onNavigate }) {
                   : status.trends.precipitation_mm,
               borderColor:
                 activeHazardObj.data.level === 'low'
-                  ? '#12B8A6'
+                  ? '#0D9488'
                   : activeHazardObj.data.level === 'moderate'
-                  ? '#F4B942'
-                  : '#E64B4B',
-              backgroundColor: 'rgba(18, 184, 166, 0.14)',
+                  ? '#D97706'
+                  : '#DC2626',
+              backgroundColor:
+                activeHazardObj.data.level === 'low'
+                  ? 'rgba(13, 148, 136, 0.12)'
+                  : activeHazardObj.data.level === 'moderate'
+                  ? 'rgba(217, 119, 6, 0.12)'
+                  : 'rgba(220, 38, 38, 0.12)',
               tension: 0.35,
               fill: true,
               pointRadius: 3,
@@ -166,7 +174,7 @@ export default function HomePage({ status, lang, onNavigate }) {
 
   return (
     <>
-      {/* Full-Width Hero Decision Banner */}
+      {/* Full-Width Symmetrical Hero Banner */}
       <section className={`risk-banner risk-${risk}`}>
         <div className="badge-row">
           <span className={`risk-badge badge-${risk}`}>
@@ -180,12 +188,21 @@ export default function HomePage({ status, lang, onNavigate }) {
           </span>
         </div>
 
-        <div className="hero-title-row">
+        <div className="hero-grid">
           <div>
             <div className="hero-area-label">
               {nbName} · {status.neighbourhood.district}
             </div>
             <p className="hero-summary">{summary}</p>
+          </div>
+
+          <div className="hero-metrics-strip">
+            {hazardCards.map((item) => (
+              <div key={item.key} className="hero-stat-box">
+                <div className="hero-stat-label">{item.label}</div>
+                <div className="hero-stat-value">{item.shortVal}</div>
+              </div>
+            ))}
           </div>
         </div>
 
@@ -200,7 +217,7 @@ export default function HomePage({ status, lang, onNavigate }) {
               {speaking ? (isHi ? 'बंद करें' : 'Stop') : isHi ? 'सुनें' : 'Listen'}
             </button>
             <button type="button" className="speak-btn" onClick={handleCopyAlert}>
-              {copied ? <Check size={15} color="#12B8A6" /> : <Copy size={15} />}
+              {copied ? <Check size={15} color="#0D9488" /> : <Copy size={15} />}
               {copied ? (isHi ? 'कॉपी हुआ' : 'Copied!') : isHi ? 'कॉपी' : 'Copy'}
             </button>
             <a
@@ -217,21 +234,28 @@ export default function HomePage({ status, lang, onNavigate }) {
         </div>
       </section>
 
-      {/* Spacious 2-Column Web Grid */}
+      {/* Equal-Height 2-Column Laptop Grid */}
       <div className="web-grid-2">
-        {/* Left Column: Immediate Action Plan */}
         <section className="card">
-          <h2 className="section-title">
-            {isHi ? 'अभी क्या करें (तुरंत कदम)' : 'What To Do Right Now'}
-          </h2>
+          <div className="card-header-row">
+            <h2 className="section-title">
+              {isHi ? 'अभी क्या करें (तुरंत कदम)' : 'What To Do Right Now'}
+            </h2>
+            <span className="feed-badge">{status.actions.length} {isHi ? 'कदम' : 'Steps'}</span>
+          </div>
+
           <div className="action-list">
-            {status.actions.map((act) => (
+            {status.actions.map((act, idx) => (
               <div key={act.id} className={`action-card ${act.priority}`}>
                 <div className="action-icon">
                   <ActionIcon icon={act.icon} />
                 </div>
-                <div>
-                  <div className="action-title">{isHi ? act.title_hi : act.title_en}</div>
+                <div style={{ flex: 1 }}>
+                  <div className="badge-row" style={{ marginBottom: 4 }}>
+                    <div className="action-title">
+                      {idx + 1}. {isHi ? act.title_hi : act.title_en}
+                    </div>
+                  </div>
                   <div className="action-detail">{isHi ? act.detail_hi : act.detail_en}</div>
                 </div>
               </div>
@@ -239,11 +263,14 @@ export default function HomePage({ status, lang, onNavigate }) {
           </div>
         </section>
 
-        {/* Right Column: Live Hazard Breakdown + Trend Chart */}
         <section className="card">
-          <h2 className="section-title">
-            {isHi ? 'पर्यावरण संकेत (ट्रेंड देखने के लिए चुनें)' : 'Live Hazard Signals (Click for Trend)'}
-          </h2>
+          <div className="card-header-row">
+            <h2 className="section-title">
+              {isHi ? 'पर्यावरण संकेत व 12 घंटे का ट्रेंड' : 'Live Hazard Signals & 12h Trend'}
+            </h2>
+            <span className="feed-badge">{activeHazardObj.data.data_status}</span>
+          </div>
+
           <div className="hazard-stack">
             {hazardCards.map((item) => (
               <button
@@ -269,23 +296,28 @@ export default function HomePage({ status, lang, onNavigate }) {
           {activeHazardObj && chartData && (
             <div
               style={{
-                marginTop: 16,
+                marginTop: 14,
                 padding: 16,
                 borderRadius: 14,
                 background: '#f8fafc',
                 border: '1px solid var(--border-subtle)',
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
               }}
             >
-              <div className="badge-row" style={{ marginBottom: 6 }}>
-                <span style={{ fontSize: '0.84rem', fontWeight: 700 }}>
-                  {activeHazardObj.data.source}
-                </span>
-                <span className="feed-badge">{activeHazardObj.data.data_status}</span>
+              <div>
+                <div className="badge-row" style={{ marginBottom: 4 }}>
+                  <span style={{ fontSize: '0.84rem', fontWeight: 700 }}>
+                    {activeHazardObj.data.source}
+                  </span>
+                </div>
+                <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: 10 }}>
+                  {activeHazardObj.data.threshold_rule_en}
+                </p>
               </div>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: 12 }}>
-                {activeHazardObj.data.threshold_rule_en}
-              </p>
-              <div style={{ height: 155 }}>
+              <div style={{ height: 165 }}>
                 <Line
                   data={chartData}
                   options={{
@@ -307,30 +339,59 @@ export default function HomePage({ status, lang, onNavigate }) {
         </section>
       </div>
 
-      {/* Bottom Quick-Action Navigation Cards */}
+      {/* Symmetrical 3-Column Feature Shortcut Strip */}
       <section className="web-grid-3">
-        <button type="button" className="big-btn primary" onClick={() => onNavigate('map')}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-            <MapPin size={20} />
-            {isHi ? 'पड़ोस मानचित्र व GPS' : 'Open 2D Risk Map & GPS'}
-          </span>
+        <button
+          type="button"
+          className="feature-card-btn primary"
+          onClick={() => onNavigate('map')}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <MapPin size={24} />
+            <div>
+              <div className="feature-card-title">
+                {isHi ? 'पड़ोस मानचित्र व GPS' : '2D Risk Map & GPS'}
+              </div>
+              <div className="feature-card-sub">
+                {isHi ? 'जलभराव व मदद पिन देखें या जोड़ें' : 'Report hazards or offer neighbourhood help'}
+              </div>
+            </div>
+          </div>
           <ChevronRight size={20} />
         </button>
 
-        <button type="button" className="big-btn" onClick={() => onNavigate('alerts')}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-            <Bell size={20} color="#F4B942" />
-            {isHi ? 'सुरक्षा गाइड व सहायक' : 'Playbook & AI Helper'}
-          </span>
+        <button type="button" className="feature-card-btn" onClick={() => onNavigate('alerts')}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <Bell size={24} color="#D97706" />
+            <div>
+              <div className="feature-card-title">
+                {isHi ? 'सुरक्षा गाइड व सहायक' : 'Playbook & Grounded Helper'}
+              </div>
+              <div className="feature-card-sub">
+                {isHi ? 'पहले / दौरान / बाद की जाँच सूची' : 'Before, during & after steps + quick Q&A'}
+              </div>
+            </div>
+          </div>
           <ChevronRight size={20} />
         </button>
 
-        <button type="button" className="big-btn danger" onClick={() => onNavigate('resources')}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-            <PhoneCall size={20} />
-            {isHi ? 'आपातकालीन नंबर (1077 / 112)' : 'Emergency Helplines (1077 / 112)'}
-          </span>
-          <ChevronRight size={20} />
+        <button
+          type="button"
+          className="feature-card-btn danger"
+          onClick={() => onNavigate('resources')}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <PhoneCall size={24} color="#DC2626" />
+            <div>
+              <div className="feature-card-title" style={{ color: '#991B1B' }}>
+                {isHi ? 'आपातकालीन नंबर (1077 / 112)' : 'Verified Helplines (1077 / 112)'}
+              </div>
+              <div className="feature-card-sub" style={{ color: '#7F1D1D' }}>
+                {isHi ? 'एक टैप कॉल और इमरजेंसी किट' : 'One-tap call, official portals & grab-bag'}
+              </div>
+            </div>
+          </div>
+          <ChevronRight size={20} color="#DC2626" />
         </button>
       </section>
     </>
