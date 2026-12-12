@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
+  BarChart3,
   Bell,
   Check,
-  ChevronRight,
   Copy,
   Droplets,
   Flame,
+  GitBranch,
   MapPin,
-  PhoneCall,
   Share2,
   Shield,
   Volume2,
@@ -17,18 +17,17 @@ import {
   Wind,
 } from 'lucide-react';
 import {
+  BarElement,
   CategoryScale,
   Chart as ChartJS,
-  Filler,
   Legend,
   LinearScale,
-  LineElement,
-  PointElement,
   Tooltip,
 } from 'chart.js';
-import { Line } from 'react-chartjs-2';
+import { Bar } from 'react-chartjs-2';
+import DecisionFlowchart from '../components/DecisionFlowchart';
 
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend, Filler);
+ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
 
 const RISK_LABELS = {
   low: { en: 'Low Risk', hi: 'कम जोखिम' },
@@ -37,23 +36,26 @@ const RISK_LABELS = {
   severe: { en: 'Severe Alert', hi: 'गंभीर चेतावनी' },
 };
 
+const BENTO_CLASSES = ['bento-mint', 'bento-amber', 'bento-coral', 'bento-sky'];
+
 function ActionIcon({ icon }) {
   switch (icon) {
     case 'sun':
-      return <Flame size={21} color="#D97706" />;
+      return <Flame size={22} color="#FFFFFF" />;
     case 'droplets':
-      return <Droplets size={21} color="#0D9488" />;
+      return <Droplets size={22} color="#FFFFFF" />;
     case 'shield':
-      return <Shield size={21} color="#0284C7" />;
+      return <Shield size={22} color="#FFFFFF" />;
     case 'waves':
-      return <Waves size={21} color="#DC2626" />;
+      return <Waves size={22} color="#FFFFFF" />;
     default:
-      return <Bell size={21} color="#475569" />;
+      return <Bell size={22} color="#FFFFFF" />;
   }
 }
 
 export default function HomePage({ status, lang, onNavigate }) {
-  const [selectedHazard, setSelectedHazard] = useState('aqi');
+  const [subTab, setSubTab] = useState('dashboard');
+  const [chartMetric, setChartMetric] = useState('aqi');
   const [speaking, setSpeaking] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -93,7 +95,7 @@ export default function HomePage({ status, lang, onNavigate }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // ignore clipboard restrictions
+      // ignore clipboard errors
     }
   };
 
@@ -101,299 +103,262 @@ export default function HomePage({ status, lang, onNavigate }) {
     `संबल (Sambal) Alert\n${summary}\n\n${shareMessage}`
   )}`;
 
-  const completenessText = {
-    live: isHi ? 'लाइव ओपन डेटा' : 'Live Open Feeds',
-    partial: isHi ? 'आंशिक लाइव डेटा' : 'Partial Feeds (Check Local Alerts)',
-    fallback: isHi ? 'ऑफ़लाइन / अनुमानित बेसलाइन' : 'Baseline Estimate (Feeds Offline)',
-    simulated: isHi ? 'डेमो परिदृश्य मोड' : 'Demo Scenario Mode',
-  }[status.data_completeness];
+  const heatPct = Math.min(100, Math.max(8, Math.round((status.hazards.heat.value / 48) * 100)));
+  const aqiPct = Math.min(100, Math.max(8, Math.round((status.hazards.aqi.value / 350) * 100)));
+  const floodPct = Math.min(100, Math.max(6, Math.round((status.hazards.flood.value / 35) * 100)));
 
-  const hazardCards = [
-    {
-      key: 'heat',
-      label: isHi ? 'गर्मी व यूवी' : 'Heat & UV',
-      shortVal: `${status.hazards.heat.value}°C`,
-      icon: <Flame size={18} color="#D97706" />,
-      data: status.hazards.heat,
-    },
-    {
-      key: 'aqi',
-      label: isHi ? 'वायु (US AQI)' : 'Air (US AQI)',
-      shortVal: `${status.hazards.aqi.value}`,
-      icon: <Wind size={18} color="#0284C7" />,
-      data: status.hazards.aqi,
-    },
-    {
-      key: 'flood',
-      label: isHi ? 'बारिश व बाढ़' : 'Rain & Flood',
-      shortVal: `${status.hazards.flood.value} mm`,
-      icon: <Waves size={18} color="#0D9488" />,
-      data: status.hazards.flood,
-    },
-  ];
-
-  const activeHazardObj = hazardCards.find((h) => h.key === selectedHazard) || hazardCards[0];
-
-  const chartData =
-    activeHazardObj && status.trends
-      ? {
-          labels: status.trends.labels,
-          datasets: [
-            {
-              label:
-                activeHazardObj.key === 'heat'
-                  ? 'Temp (°C)'
-                  : activeHazardObj.key === 'aqi'
-                  ? 'US AQI'
-                  : 'Rain (mm)',
-              data:
-                activeHazardObj.key === 'heat'
-                  ? status.trends.temperature_c
-                  : activeHazardObj.key === 'aqi'
-                  ? status.trends.us_aqi
-                  : status.trends.precipitation_mm,
-              borderColor:
-                activeHazardObj.data.level === 'low'
-                  ? '#0D9488'
-                  : activeHazardObj.data.level === 'moderate'
-                  ? '#D97706'
-                  : '#DC2626',
-              backgroundColor:
-                activeHazardObj.data.level === 'low'
-                  ? 'rgba(13, 148, 136, 0.12)'
-                  : activeHazardObj.data.level === 'moderate'
-                  ? 'rgba(217, 119, 6, 0.12)'
-                  : 'rgba(220, 38, 38, 0.12)',
-              tension: 0.35,
-              fill: true,
-              pointRadius: 3,
-            },
-          ],
-        }
-      : null;
+  const barData = status.trends
+    ? {
+        labels: status.trends.labels.slice(0, 8),
+        datasets: [
+          {
+            label:
+              chartMetric === 'heat'
+                ? 'Temp (°C)'
+                : chartMetric === 'aqi'
+                ? 'US AQI'
+                : 'Rain (mm)',
+            data:
+              chartMetric === 'heat'
+                ? status.trends.temperature_c.slice(0, 8)
+                : chartMetric === 'aqi'
+                ? status.trends.us_aqi.slice(0, 8)
+                : status.trends.precipitation_mm.slice(0, 8),
+            backgroundColor:
+              chartMetric === 'heat' ? '#F59E0B' : chartMetric === 'aqi' ? '#2563EB' : '#0D9488',
+            borderRadius: 8,
+            barThickness: 22,
+          },
+        ],
+      }
+    : null;
 
   return (
     <>
-      {/* Full-Width Symmetrical Hero Banner */}
-      <section className={`risk-banner risk-${risk}`}>
-        <div className="badge-row">
-          <span className={`risk-badge badge-${risk}`}>
-            <AlertTriangle size={15} />
-            {riskLabel}
-          </span>
-          <span
-            className={`feed-badge ${status.data_completeness !== 'live' ? 'warning' : ''}`}
-          >
-            {completenessText}
-          </span>
-        </div>
-
-        <div className="hero-grid">
+      {/* Image-2 Inspired Deep Navy Header Hero + 4 Floating White KPI Tiles */}
+      <section className="navy-hero">
+        <div className="navy-hero-top">
           <div>
-            <div className="hero-area-label">
-              {nbName} · {status.neighbourhood.district}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+              <span className={`risk-badge badge-${risk}`}>
+                <AlertTriangle size={14} />
+                {riskLabel}
+              </span>
+              <span className="feed-badge light">
+                {nbName} · {status.data_completeness.toUpperCase()}
+              </span>
             </div>
-            <p className="hero-summary">{summary}</p>
+            <h1 className="navy-hero-title">{summary}</h1>
+            <p className="navy-hero-sub">
+              {isHi ? status.neighbourhood.local_notes_hi : status.neighbourhood.local_notes_en}
+            </p>
           </div>
 
-          <div className="hero-metrics-strip">
-            {hazardCards.map((item) => (
-              <div key={item.key} className="hero-stat-box">
-                <div className="hero-stat-label">{item.label}</div>
-                <div className="hero-stat-value">{item.shortVal}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="hero-meta">
-          <span>
-            {isHi ? 'अपडेट:' : 'Updated:'} {status.updated_at?.slice(11, 16) || 'Now'} IST ·{' '}
-            {isHi ? status.neighbourhood.local_notes_hi : status.neighbourhood.local_notes_en}
-          </span>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button type="button" className="speak-btn" onClick={handleSpeak}>
-              {speaking ? <VolumeX size={15} /> : <Volume2 size={15} />}
-              {speaking ? (isHi ? 'बंद करें' : 'Stop') : isHi ? 'सुनें' : 'Listen'}
+              {speaking ? <VolumeX size={14} /> : <Volume2 size={14} />}
+              {speaking ? (isHi ? 'बंद' : 'Stop') : isHi ? 'सुनें' : 'Listen'}
             </button>
             <button type="button" className="speak-btn" onClick={handleCopyAlert}>
-              {copied ? <Check size={15} color="#0D9488" /> : <Copy size={15} />}
-              {copied ? (isHi ? 'कॉपी हुआ' : 'Copied!') : isHi ? 'कॉपी' : 'Copy'}
+              {copied ? <Check size={14} /> : <Copy size={14} />}
+              {copied ? (isHi ? 'कॉपी' : 'Copied') : isHi ? 'कॉपी' : 'Copy'}
             </button>
-            <a
-              className="speak-btn"
-              href={whatsappUrl}
-              target="_blank"
-              rel="noreferrer"
-              style={{ borderColor: '#0d9488', color: '#0f766e', background: '#f0fdfa' }}
-            >
-              <Share2 size={15} />
+            <a className="speak-btn" href={whatsappUrl} target="_blank" rel="noreferrer">
+              <Share2 size={14} />
               WhatsApp
             </a>
           </div>
         </div>
+
+        <div className="kpi-4-grid">
+          <div className="kpi-tile">
+            <div className="kpi-label">
+              <span>{isHi ? 'तापमान' : 'Feels Like'}</span>
+              <Flame size={16} color="#F59E0B" />
+            </div>
+            <div className="kpi-val">{status.hazards.heat.value}°C</div>
+          </div>
+
+          <div className="kpi-tile">
+            <div className="kpi-label">
+              <span>{isHi ? 'वायु (AQI)' : 'Air (US AQI)'}</span>
+              <Wind size={16} color="#2563EB" />
+            </div>
+            <div className="kpi-val">{status.hazards.aqi.value}</div>
+          </div>
+
+          <div className="kpi-tile">
+            <div className="kpi-label">
+              <span>{isHi ? 'बारिश' : 'Rainfall'}</span>
+              <Waves size={16} color="#0D9488" />
+            </div>
+            <div className="kpi-val">{status.hazards.flood.value} mm</div>
+          </div>
+
+          <div className="kpi-tile">
+            <div className="kpi-label">
+              <span>{isHi ? 'कदम तैयार' : 'Action Plan'}</span>
+              <Shield size={16} color="#10B981" />
+            </div>
+            <div className="kpi-val">{status.actions.length} {isHi ? 'कदम' : 'Steps'}</div>
+          </div>
+        </div>
       </section>
 
-      {/* Equal-Height 2-Column Laptop Grid */}
-      <div className="web-grid-2">
-        <section className="card">
-          <div className="card-header-row">
-            <h2 className="section-title">
-              {isHi ? 'अभी क्या करें (तुरंत कदम)' : 'What To Do Right Now'}
-            </h2>
-            <span className="feed-badge">{status.actions.length} {isHi ? 'कदम' : 'Steps'}</span>
-          </div>
+      {/* Clean Sub-Page Switcher */}
+      <div className="subpage-bar">
+        <div className="subpage-pills">
+          <button
+            type="button"
+            className={`subpage-pill ${subTab === 'dashboard' ? 'active' : ''}`}
+            onClick={() => setSubTab('dashboard')}
+          >
+            <BarChart3 size={15} />
+            {isHi ? 'एक्शन कार्ड व ग्राफ़' : 'Action Cards & Bars'}
+          </button>
+          <button
+            type="button"
+            className={`subpage-pill ${subTab === 'flow' ? 'active' : ''}`}
+            onClick={() => setSubTab('flow')}
+          >
+            <GitBranch size={15} />
+            {isHi ? 'निर्णय फ़्लोचार्ट' : 'Decision Flowchart'}
+          </button>
+        </div>
 
-          <div className="action-list">
-            {status.actions.map((act, idx) => (
-              <div key={act.id} className={`action-card ${act.priority}`}>
-                <div className="action-icon">
-                  <ActionIcon icon={act.icon} />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <div className="badge-row" style={{ marginBottom: 4 }}>
-                    <div className="action-title">
-                      {idx + 1}. {isHi ? act.title_hi : act.title_en}
-                    </div>
-                  </div>
-                  <div className="action-detail">{isHi ? act.detail_hi : act.detail_en}</div>
-                </div>
+        <button
+          type="button"
+          className="quick-chip"
+          onClick={() => onNavigate('map')}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+        >
+          <MapPin size={14} color="#2563EB" />
+          {isHi ? 'लाइव मैप खोलें →' : 'Open Live Map →'}
+        </button>
+      </div>
+
+      {/* Sub-Page 1: Visual 4-Tile Bento + Gauge Bars & Bar Chart */}
+      {subTab === 'dashboard' && (
+        <div className="web-grid-2">
+          {/* Left: Colorful 4-Tile Bento Actions (Image 3 style) */}
+          <section className="card">
+            <div className="card-head">
+              <div className="card-title">
+                {isHi ? 'अभी के मुख्य कदम' : 'Immediate Action Tiles'}
               </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="card">
-          <div className="card-header-row">
-            <h2 className="section-title">
-              {isHi ? 'पर्यावरण संकेत व 12 घंटे का ट्रेंड' : 'Live Hazard Signals & 12h Trend'}
-            </h2>
-            <span className="feed-badge">{activeHazardObj.data.data_status}</span>
-          </div>
-
-          <div className="hazard-stack">
-            {hazardCards.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                className={`hazard-pill ${activeHazardObj.key === item.key ? 'active' : ''}`}
-                onClick={() => setSelectedHazard(item.key)}
-              >
-                <div className="hazard-pill-left">
-                  {item.icon}
+              <span className="feed-badge">{isHi ? 'कम शब्दों में' : 'Quick Scan'}</span>
+            </div>
+            <div className="bento-4">
+              {status.actions.slice(0, 4).map((act, i) => (
+                <div key={act.id} className={`bento-tile ${BENTO_CLASSES[i % 4]}`}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <ActionIcon icon={act.icon} />
+                    <span style={{ fontSize: '0.72rem', fontWeight: 800, opacity: 0.9 }}>
+                      0{i + 1}
+                    </span>
+                  </div>
                   <div>
-                    <div className="hazard-pill-top">{item.label}</div>
-                    <div className="hazard-pill-val">
-                      {isHi ? item.data.headline_hi : item.data.headline_en}
-                    </div>
+                    <div className="bento-title">{isHi ? act.title_hi : act.title_en}</div>
+                    <div className="bento-sub">{isHi ? act.detail_hi : act.detail_en}</div>
                   </div>
                 </div>
-                <span className={`dot dot-${item.data.level}`} />
-              </button>
-            ))}
-          </div>
+              ))}
+            </div>
+          </section>
 
-          {activeHazardObj && chartData && (
-            <div
-              style={{
-                marginTop: 14,
-                padding: 16,
-                borderRadius: 14,
-                background: '#f8fafc',
-                border: '1px solid var(--border-subtle)',
-                flex: 1,
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'space-between',
-              }}
-            >
-              <div>
-                <div className="badge-row" style={{ marginBottom: 4 }}>
-                  <span style={{ fontSize: '0.84rem', fontWeight: 700 }}>
-                    {activeHazardObj.data.source}
-                  </span>
-                </div>
-                <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: 10 }}>
-                  {activeHazardObj.data.threshold_rule_en}
-                </p>
+          {/* Right: Visual Threshold Gauge Bars + Chart.js Bar Chart (Image 2 style) */}
+          <section className="card">
+            <div className="card-head">
+              <div className="card-title">
+                {isHi ? 'जोखिम बार व 8 घंटे का ग्राफ़' : 'Hazard Bars & 8h Trend'}
               </div>
-              <div style={{ height: 165 }}>
-                <Line
-                  data={chartData}
+              <div style={{ display: 'flex', gap: 6 }}>
+                {[
+                  { id: 'heat', label: 'Heat' },
+                  { id: 'aqi', label: 'AQI' },
+                  { id: 'flood', label: 'Rain' },
+                ].map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className="quick-chip"
+                    style={
+                      chartMetric === m.id
+                        ? { background: '#0F2147', color: '#FFFFFF', borderColor: '#0F2147' }
+                        : {}
+                    }
+                    onClick={() => setChartMetric(m.id)}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Visual Threshold Progress Bars */}
+            <div className="gauge-list">
+              <div className="gauge-item">
+                <div className="gauge-top">
+                  <span>{isHi ? 'गर्मी स्तर' : 'Heat Intensity'}</span>
+                  <span>{status.hazards.heat.value}°C / 45°C</span>
+                </div>
+                <div className="gauge-track">
+                  <div
+                    className="gauge-fill"
+                    style={{ width: `${heatPct}%`, background: '#F59E0B' }}
+                  />
+                </div>
+              </div>
+
+              <div className="gauge-item">
+                <div className="gauge-top">
+                  <span>{isHi ? 'वायु प्रदूषण' : 'Air Quality Load'}</span>
+                  <span>AQI {status.hazards.aqi.value} / 300</span>
+                </div>
+                <div className="gauge-track">
+                  <div
+                    className="gauge-fill"
+                    style={{ width: `${aqiPct}%`, background: '#2563EB' }}
+                  />
+                </div>
+              </div>
+
+              <div className="gauge-item">
+                <div className="gauge-top">
+                  <span>{isHi ? 'बाढ़ व बारिश' : 'Flood / Rain Load'}</span>
+                  <span>{status.hazards.flood.value} mm / 30 mm</span>
+                </div>
+                <div className="gauge-track">
+                  <div
+                    className="gauge-fill"
+                    style={{ width: `${floodPct}%`, background: '#0D9488' }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {barData && (
+              <div style={{ height: 170, marginTop: 6 }}>
+                <Bar
+                  data={barData}
                   options={{
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: { legend: { display: false } },
                     scales: {
-                      x: { ticks: { color: '#475569', maxTicksLimit: 6 }, grid: { display: false } },
-                      y: {
-                        ticks: { color: '#475569' },
-                        grid: { color: 'rgba(15, 23, 42, 0.08)' },
-                      },
+                      x: { ticks: { color: '#64748B' }, grid: { display: false } },
+                      y: { ticks: { color: '#64748B' }, grid: { color: '#E2E8F0' } },
                     },
                   }}
                 />
               </div>
-            </div>
-          )}
-        </section>
-      </div>
+            )}
+          </section>
+        </div>
+      )}
 
-      {/* Symmetrical 3-Column Feature Shortcut Strip */}
-      <section className="web-grid-3">
-        <button
-          type="button"
-          className="feature-card-btn primary"
-          onClick={() => onNavigate('map')}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <MapPin size={24} />
-            <div>
-              <div className="feature-card-title">
-                {isHi ? 'पड़ोस मानचित्र व GPS' : '2D Risk Map & GPS'}
-              </div>
-              <div className="feature-card-sub">
-                {isHi ? 'जलभराव व मदद पिन देखें या जोड़ें' : 'Report hazards or offer neighbourhood help'}
-              </div>
-            </div>
-          </div>
-          <ChevronRight size={20} />
-        </button>
-
-        <button type="button" className="feature-card-btn" onClick={() => onNavigate('alerts')}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <Bell size={24} color="#D97706" />
-            <div>
-              <div className="feature-card-title">
-                {isHi ? 'सुरक्षा गाइड व सहायक' : 'Playbook & Grounded Helper'}
-              </div>
-              <div className="feature-card-sub">
-                {isHi ? 'पहले / दौरान / बाद की जाँच सूची' : 'Before, during & after steps + quick Q&A'}
-              </div>
-            </div>
-          </div>
-          <ChevronRight size={20} />
-        </button>
-
-        <button
-          type="button"
-          className="feature-card-btn danger"
-          onClick={() => onNavigate('resources')}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-            <PhoneCall size={24} color="#DC2626" />
-            <div>
-              <div className="feature-card-title" style={{ color: '#991B1B' }}>
-                {isHi ? 'आपातकालीन नंबर (1077 / 112)' : 'Verified Helplines (1077 / 112)'}
-              </div>
-              <div className="feature-card-sub" style={{ color: '#7F1D1D' }}>
-                {isHi ? 'एक टैप कॉल और इमरजेंसी किट' : 'One-tap call, official portals & grab-bag'}
-              </div>
-            </div>
-          </div>
-          <ChevronRight size={20} color="#DC2626" />
-        </button>
-      </section>
+      {/* Sub-Page 2: Visual Decision Flowchart */}
+      {subTab === 'flow' && <DecisionFlowchart status={status} lang={lang} />}
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Bell, Home, Languages, Map, PhoneCall, ShieldAlert } from 'lucide-react';
+import { Bell, Home, Languages, Map, PhoneCall, ShieldAlert, Sparkles } from 'lucide-react';
 import {
   fetchNeighbourhoods,
   fetchPlaybook,
@@ -7,12 +7,14 @@ import {
   fetchResources,
   fetchStatus,
 } from './api';
+import SplashView from './pages/SplashView';
 import HomePage from './pages/HomePage';
 import MapPage from './pages/MapPage';
 import AlertsPage from './pages/AlertsPage';
 import ResourcesPage from './pages/ResourcesPage';
 
 export default function App() {
+  const [showSplash, setShowSplash] = useState(true);
   const [page, setPage] = useState('home');
   const [lang, setLang] = useState('en');
   const [neighbourhoodId, setNeighbourhoodId] = useState('ito');
@@ -64,25 +66,42 @@ export default function App() {
 
   const isHi = lang === 'hi';
 
+  if (showSplash) {
+    return (
+      <SplashView
+        neighbourhoods={neighbourhoods}
+        neighbourhoodId={neighbourhoodId}
+        onSelectNeighbourhood={setNeighbourhoodId}
+        lang={lang}
+        onToggleLang={() => setLang((prev) => (prev === 'en' ? 'hi' : 'en'))}
+        onEnter={() => setShowSplash(false)}
+      />
+    );
+  }
+
   const navItems = [
-    { id: 'home', en: 'Overview', hi: 'मुख्य पृष्ठ', icon: <Home size={16} /> },
-    { id: 'map', en: 'Live Map', hi: 'मानचित्र', icon: <Map size={16} /> },
-    { id: 'alerts', en: 'Playbook & AI', hi: 'गाइड व एआई', icon: <Bell size={16} /> },
-    { id: 'resources', en: 'Helplines & Kit', hi: 'मदद व किट', icon: <PhoneCall size={16} /> },
+    { id: 'home', en: 'Overview', hi: 'मुख्य पृष्ठ', icon: <Home size={15} /> },
+    { id: 'map', en: 'Live Map', hi: 'मानचित्र', icon: <Map size={15} /> },
+    { id: 'alerts', en: 'Playbook', hi: 'गाइड व एआई', icon: <Bell size={15} /> },
+    { id: 'resources', en: 'Help & Kit', hi: 'मदद व किट', icon: <PhoneCall size={15} /> },
   ];
 
   return (
     <div className="app-shell">
       <header className="top-bar">
         <div className="top-bar-inner">
-          <div className="brand-wrap">
+          <div
+            className="brand-wrap"
+            onClick={() => setShowSplash(true)}
+            title="Show Welcome Screen"
+          >
             <div className="brand-mark">
-              <ShieldAlert size={21} />
+              <ShieldAlert size={20} />
             </div>
             <div>
               <div className="brand-title">संबल · Sambal</div>
               <div className="brand-sub">
-                {isHi ? 'पड़ोस आपदा सुरक्षा व मदद' : 'Climate & Community Response'}
+                {isHi ? 'पड़ोस आपदा सुरक्षा' : 'Climate & Community Response'}
               </div>
             </div>
           </div>
@@ -132,8 +151,17 @@ export default function App() {
               className="lang-toggle"
               onClick={() => setLang((prev) => (prev === 'en' ? 'hi' : 'en'))}
             >
-              <Languages size={15} color="#12B8A6" />
+              <Languages size={14} color="#2563EB" />
               EN / हिं
+            </button>
+
+            <button
+              type="button"
+              className="lang-toggle"
+              onClick={() => setShowSplash(true)}
+              title="Welcome Screen"
+            >
+              <Sparkles size={14} color="#0D9488" />
             </button>
           </div>
         </div>
@@ -141,8 +169,8 @@ export default function App() {
 
       <main className="main-content">
         {error && (
-          <div className="card" style={{ borderColor: 'rgba(230, 75, 75, 0.6)' }}>
-            <strong>{error}</strong>
+          <div className="card" style={{ borderColor: '#FCA5A5', background: '#FEF2F2' }}>
+            <strong style={{ color: '#991B1B' }}>{error}</strong>
           </div>
         )}
 
