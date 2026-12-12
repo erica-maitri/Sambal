@@ -517,6 +517,8 @@ a {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .guide-avatar-card {
@@ -576,6 +578,9 @@ a {
   border-radius: 12px;
   background: #ffffff;
   border: 1px solid var(--border-light);
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .rail-feed-num {
@@ -1108,11 +1113,21 @@ a {
   height: 112px;
   border-radius: 50%;
   position: relative;
+  overflow: hidden;
   display: grid;
   place-items: center;
   color: #ffffff;
   text-align: center;
   transform: translateZ(18px);
+}
+
+.sphere-earth-print {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.2;
+  pointer-events: none;
 }
 
 .sphere-specular {

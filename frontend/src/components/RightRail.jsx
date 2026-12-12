@@ -130,7 +130,7 @@ export default function RightRail({
           </button>
         </div>
 
-        <div style={{ display: 'grid', gap: 8 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
           {localReports.length === 0 ? (
             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
               {isHi ? 'कोई हालिया पिन नहीं।' : 'No recent pins in this zone.'}
