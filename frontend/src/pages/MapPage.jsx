@@ -57,6 +57,7 @@ const ALL_CATEGORY_LABELS = Object.values(CATEGORIES_BY_TYPE)
 
 export default function MapPage({
   status,
+  neighbourhoodId,
   neighbourhoods = [],
   reports,
   lang,
@@ -69,6 +70,8 @@ export default function MapPage({
   const layerGroupRef = useRef(null);
   const tileLayerRef = useRef(null);
   const markerMapRef = useRef({});
+  const focusedPinRef = useRef(null);
+  const prevZoneIdRef = useRef(neighbourhoodId || status?.neighbourhood?.id);
 
   const [subTab, setSubTab] = useState(initialSubTab);
 
@@ -76,7 +79,7 @@ export default function MapPage({
     if (initialSubTab) setSubTab(initialSubTab);
   }, [initialSubTab]);
   const [tileMode, setTileMode] = useState('street');
-  const [viewScope, setViewScope] = useState('all'); // 'all' (5 Delhi rings) | 'zone' (focused zone)
+  const [viewScope, setViewScope] = useState('all'); // 'all' (all Delhi overview) | 'zone' (focused zone)
   const [searchQuery, setSearchQuery] = useState('');
   const [pinFilter, setPinFilter] = useState('all'); // 'all' | 'zone'
   const [reportType, setReportType] = useState('incident');
@@ -89,7 +92,18 @@ export default function MapPage({
   const [userCoords, setUserCoords] = useState(null);
 
   const isHi = lang === 'hi';
-  const nb = status?.neighbourhood;
+  const nb =
+    neighbourhoods.find((z) => z.id === neighbourhoodId) || status?.neighbourhood;
+
+  useEffect(() => {
+    const activeId = neighbourhoodId || status?.neighbourhood?.id;
+    if (activeId && prevZoneIdRef.current && activeId !== prevZoneIdRef.current) {
+      prevZoneIdRef.current = activeId;
+      setViewScope('zone');
+    } else if (activeId && !prevZoneIdRef.current) {
+      prevZoneIdRef.current = activeId;
+    }
+  }, [neighbourhoodId, status?.neighbourhood?.id]);
 
   useEffect(() => {
     if (subTab !== 'map') {
@@ -157,13 +171,18 @@ export default function MapPage({
     group.clearLayers();
     markerMapRef.current = {};
 
-    if (viewScope === 'all') {
+    if (focusedPinRef.current) {
+      const targetPin = focusedPinRef.current;
+      map.setView([targetPin.lat, targetPin.lon], 15, { animate: true });
+    } else if (viewScope === 'all') {
       map.setView([28.6139, 77.209], 11, { animate: true });
     } else {
       map.setView([nb.lat, nb.lon], 13, { animate: true });
     }
 
-    const zoneColor = RISK_HEX[status.overall_risk] || '#10B981';
+    const activeRisk =
+      status?.neighbourhood?.id === nb.id ? status.overall_risk : 'moderate';
+    const zoneColor = RISK_HEX[activeRisk] || '#10B981';
 
     // Draw only the selected neighbourhood's risk-colored zone ring (no blue rings)
     L.circle([nb.lat, nb.lon], {
@@ -174,7 +193,7 @@ export default function MapPage({
       fillOpacity: 0.18,
     })
       .bindPopup(
-        `<strong>${isHi ? nb.name_hi : nb.name_en}</strong><br/>Risk: ${status.overall_risk.toUpperCase()}`
+        `<strong>${isHi ? nb.name_hi : nb.name_en}</strong><br/>Risk: ${activeRisk.toUpperCase()}`
       )
       .addTo(group);
 
@@ -227,6 +246,14 @@ export default function MapPage({
 
       markerMapRef.current[rep.id] = marker;
     });
+
+    if (focusedPinRef.current) {
+      const m = markerMapRef.current[focusedPinRef.current.id];
+      if (m) m.openPopup();
+      if (status?.neighbourhood?.id === nb.id) {
+        focusedPinRef.current = null;
+      }
+    }
   }, [subTab, nb, neighbourhoods, status, reports, lang, isHi, userCoords, viewScope, onSelectNeighbourhood]);
 
   const handleReportTypeChange = (nextType) => {
@@ -324,6 +351,8 @@ export default function MapPage({
   const flyToPin = (rep) => {
     const map = mapInstanceRef.current;
     if (!map) return;
+    focusedPinRef.current = rep;
+    setViewScope('zone');
     if (rep.neighbourhood_id !== nb.id && onSelectNeighbourhood) {
       onSelectNeighbourhood(rep.neighbourhood_id);
     }

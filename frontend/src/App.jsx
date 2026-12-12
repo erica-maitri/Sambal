@@ -325,6 +325,7 @@ export default function App() {
               {page === 'map' && (
                 <MapPage
                   status={status}
+                  neighbourhoodId={neighbourhoodId}
                   neighbourhoods={neighbourhoods}
                   reports={reports}
                   lang={lang}
